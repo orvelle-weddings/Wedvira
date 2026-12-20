@@ -39,7 +39,7 @@ jobs:
           deno-version: v2.x
 
       - name: Edge Function consent tests
-        run: deno test supabase/functions/match-wedding-lead/consent_test.ts
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts
 
       - name: TypeScript check
         run: npx tsc --noEmit
