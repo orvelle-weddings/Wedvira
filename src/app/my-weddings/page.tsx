@@ -38,8 +38,8 @@ export default function MyWeddings() {
     if (e) { setError(e.message); return; }
     const rows = (data || []) as Project[];
     setProjects(rows);
-    if (rows.length && !rows.some(p => p.id === selected)) setSelected(rows[0].id);
-  }, [db, selected]);
+    setSelected(current => rows.length && !rows.some(p => p.id === current) ? rows[0].id : current);
+  }, [db]);
 
   const loadTasks = useCallback(async (projectId: string) => {
     if (!db || !projectId) { setTasks([]); return; }
