@@ -121,3 +121,13 @@ Read-only inspection of branch `build/wedvira-platform-foundation` and the live 
 3. Commit the reviewed migration set to Git and verify ordering/checksums.
 4. Generate a reproducible dependency lockfile and change CI to `npm ci`.
 5. Only then perform a restore drill against a clean, non-production PostgreSQL target with explicit cost approval if the target incurs charges.
+
+
+## Portability work added — 2026-12-21
+
+- Captured a structure-only live database snapshot at `docs/database/LIVE_SCHEMA_SNAPSHOT_2026-12-21.json`: 31 public tables, 47 RLS policies, indexes, constraints, one view, and extension inventory. No customer/payment rows were exported.
+- Captured 16 public function definitions and 5 public table triggers at `docs/database/LIVE_ROUTINES_AND_TRIGGERS_2026-12-21.json`. One founder-provisioning function was intentionally excluded from the export because it contains hard-coded founder account/contact details; it must be reviewed and redacted through controlled source before it is made portable.
+- Added `output: "standalone"` to Next.js configuration and committed a standard Node 22 multi-stage `Dockerfile` plus `.dockerignore`. This is an alternate runtime path only; production was not redeployed or modified.
+- Added `docs/DEPLOY_PORTABLE_NODE.md` with build/run instructions, smoke tests, and limitations.
+- GitHub Actions run #86 for the portable deployment changes was observed as pending/queued at the time of this note. Do not claim the build passed until the run concludes successfully.
+- The repository still lacks a lockfile and the original ordered 42 SQL migrations. The schema/routine snapshots are recovery evidence, not a replacement for the original migrations or a clean restore drill.
