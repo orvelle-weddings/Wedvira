@@ -258,3 +258,11 @@ At the end:
 - Contract defines admin authorization, exact verified-email account linking, explicit consent checks, INR-only guard pending currency-aware quotes, atomic project/enquiry/vendor-match creation, idempotency, audit references, rollback and test cases.
 - This is a design artifact, not an executable migration. The Supabase MCP/CLI environment did not expose the required `supabase migration new` workflow; no migration filename was fabricated and no production DDL or Edge Function was applied.
 - Before implementation, inspect exact existing `wedding_projects` / `enquiries` / `vendor_profiles` columns and status values, choose a private schema and function owner, and verify service-role-only RPC grants with advisors. Do not pass a client-supplied actor ID as authorization.
+
+
+## 2026-12-21 Conversion eligibility guard and tests
+- Added pure validation helper `supabase/functions/convert-consented-lead/eligibility.ts` with deterministic block reasons for missing sharing/contact consent, unqualified lead, unsupported currency, missing/unverified customer email, and exact-email mismatch.
+- Added Deno unit tests covering valid eligibility, normalization, each block condition, and USD rejection.
+- Added the new test file to the existing GitHub Actions Deno test step.
+- Commits: helper `373bf57f3e43a5659588320d684928f8cbda5eca`; tests `add235a32e0ffb51cd890d166dc1045d2a85fb65`; CI wiring `55e8c61bd85ab84d377f47f49570bd5c9069fda3`.
+- This is only a pure eligibility guard; no Edge Function entrypoint, RPC, migration, production deployment or data change exists yet. Do not claim conversion works end-to-end.
