@@ -1,20 +1,55 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import type { EmailOtpType } from "@supabase/supabase-js";
+
 type CookieUpdate = { name: string; value: string; options?: any };
-export async function GET(request: Request) {
+
+export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") ?? "/my-weddings";
+  const tokenHash = url.searchParams.get("token_hash");
+  const type = url.searchParams.get("type") as EmailOtpType | null;
+  const requestedNext = url.searchParams.get("next") ?? "/my-weddings";
+  const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//")
+    ? requestedNext
+    : "/my-weddings";
+
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+    {
+      cookies: {
+        getAll: () => request.cookies.getAll(),
+        setAll: (values: CookieUpdate[]) => {
+          values.forEach(({ name, value }) => request.cookies.set(name, value));
+          response = NextResponse.next({ request });
+          values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
+      },
+    }
+  );
+
+  let authError: { message: string } | null = null;
   if (code) {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
-      { cookies: { getAll: () => cookieStore.getAll(), setAll: (values: CookieUpdate[]) => values.forEach(({name,value,options}) => cookieStore.set(name,value,options)) } }
-    );
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    const result = await supabase.auth.exchangeCodeForSession(code);
+    authError = result.error;
+  } else if (tokenHash && type) {
+    const result = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+    authError = result.error;
+  } else {
+    authError = { message: "The sign-in link is incomplete or expired." };
   }
-  return NextResponse.redirect(new URL("/login?error=auth_callback", url.origin));
+
+  if (authError) {
+    const target = new URL("/login", url.origin);
+    target.searchParams.set("error", "auth_callback");
+    target.searchParams.set("reason", authError.message.slice(0, 160));
+    return NextResponse.redirect(target);
+  }
+
+  const redirect = NextResponse.redirect(new URL(next, url.origin));
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  redirect.headers.set("Cache-Control", "private, no-store");
+  return redirect;
 }
