@@ -14,10 +14,18 @@ export async function GET(request: NextRequest) {
     ? requestedNext
     : "/my-weddings";
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseKey) {
+    const target = new URL("/login", url.origin);
+    target.searchParams.set("error", "auth_config");
+    return NextResponse.redirect(target);
+  }
+
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+    supabaseUrl,
+    supabaseKey,
     {
       cookies: {
         getAll: () => request.cookies.getAll(),
@@ -49,7 +57,7 @@ export async function GET(request: NextRequest) {
   }
 
   const redirect = NextResponse.redirect(new URL(next, url.origin));
-  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie.name, cookie.value, cookie));
   redirect.headers.set("Cache-Control", "private, no-store");
   return redirect;
 }
