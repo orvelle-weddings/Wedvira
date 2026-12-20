@@ -100,3 +100,24 @@ WEDVIRA must not introduce recurring third-party software or platform payments b
 - No new recurring cost is acceptable without explicit owner approval. If a provider's free limit is reached, degrade gracefully, pause the optional integration, or use the manual fallback rather than silently upgrading.
 
 This policy does not claim that a public internet service can run forever with absolutely no infrastructure cost. It prevents unapproved recurring charges and prevents a paid provider from becoming mandatory to operate WEDVIRA.
+
+
+## Verified repository audit — 2026-12-21
+
+Read-only inspection of branch `build/wedvira-platform-foundation` and the live Supabase project found:
+
+- Live Supabase migration history contains **42 applied migrations**.
+- The repository currently contains **no `supabase/migrations/` directory or SQL migration files**; `supabase/` contains Edge Functions only.
+- Therefore a clean-database rebuild from Git is **not yet possible**. Do not claim database portability or attempt a restore until the exact migration SQL has been recovered, reviewed, committed, and tested.
+- The root repository currently has no npm lockfile. CI uses `npm install`, so dependency resolution is not fully reproducible. Add and commit a lockfile, then use `npm ci` in CI after verifying the dependency tree.
+- The app's AI Commander supports metered Gemini and Vercel AI Gateway calls. A default-deny code guard was added in commit `5703730d2dd8dd8bdd1da585feff14aa45e01186`: metered AI requests now return 503 unless the owner explicitly sets `WEDVIRA_ALLOW_METERED_AI=true`. Do not set this flag without an approved budget.
+- The Vercel AI Gateway usage query for the last seven days returned no rows; this is not evidence about direct Gemini API billing.
+- No live database schema was changed during this audit.
+
+### Required safe recovery sequence
+
+1. Recover the exact SQL for all 42 applied migrations from the original source/control history or an authorized schema export. Migration names alone are not sufficient.
+2. Compare each migration against the live schema; do not fabricate SQL from migration names or apply reconstructed migrations to production.
+3. Commit the reviewed migration set to Git and verify ordering/checksums.
+4. Generate a reproducible dependency lockfile and change CI to `npm ci`.
+5. Only then perform a restore drill against a clean, non-production PostgreSQL target with explicit cost approval if the target incurs charges.
