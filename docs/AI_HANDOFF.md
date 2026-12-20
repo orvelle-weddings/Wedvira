@@ -233,3 +233,11 @@ At the end:
 - The page is review-only: it does not create vendor matches, convert leads, or send lead details to vendors.
 - Depends on the repository source snapshot `supabase/functions/admin-leads/index.ts` that adds `consent_to_share` to GET/PATCH response projections.
 - Both source additions are repository-only. Live Supabase `admin-leads` v10 has not been deployed/changed. CI status for this commit must be checked before treating the change as validated.
+
+
+## 2026-12-21 Admin CRM lead operations controls
+- Extended `src/app/admin/leads/page.tsx` with status updates, follow-up date/time and internal notes controls. Writes call the existing `admin-leads` PATCH endpoint; the Edge Function authenticates the caller and checks active WEDVIRA owner/admin/manager membership before applying supported updates.
+- Consent remains display-only. No vendor handoff, lead conversion or vendor contact disclosure was added.
+- Commit: `ab68bf6eaf858a62e540cb8e86959eb472b75cc2`.
+- GitHub Actions run `50679633621` (run 58) was reported as pending at last check; job details were not yet available. Do not claim this commit passed CI until a completed successful run is observed.
+- The CRM page and source snapshot are on `build/wedvira-platform-foundation`; they are not confirmed deployed to the public website. Live Supabase `admin-leads` remains v10; the repository snapshot has not been deployed.
