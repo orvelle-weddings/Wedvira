@@ -44,6 +44,12 @@ export async function POST(request: NextRequest) {
     return jsonError("Message is too long. Keep it under 4,000 characters.", 413);
   }
 
+  // Metered AI providers are disabled by default to prevent accidental usage charges.
+  // Enable only after the WEDVIRA owner explicitly approves a budget and sets this flag.
+  if (process.env.WEDVIRA_ALLOW_METERED_AI !== "true") {
+    return jsonError("AI Commander is paused to prevent unapproved usage charges.", 503);
+  }
+
   const geminiKey = process.env.GEMINI_API_KEY;
   const gatewayKey = process.env.AI_GATEWAY_API_KEY;
   if (!geminiKey && !gatewayKey) {
