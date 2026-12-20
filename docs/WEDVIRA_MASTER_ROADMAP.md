@@ -54,3 +54,68 @@ Target $0 additional software spend during research and initial build where feas
 
 ## Definition of done for each phase
 A phase is not complete until its deliverables are committed, relevant tests pass, security/privacy risks are reviewed, limitations are documented, and a rollback or recovery path exists.
+
+
+## Team and business governance — mandatory for every phase
+
+### Ownership and accountability
+- Every project area has one directly responsible owner and a named backup; shared responsibility must not mean nobody is accountable.
+- Every task has an outcome, acceptance criteria, due date, dependencies and status in the team's issue/project tracker.
+- Team members report blockers early with evidence and a proposed next step; no hiding delays or silently changing scope.
+- Founder approval is required for strategy changes, new paid commitments, production access, sensitive-data exports, legal commitments, public claims, refunds outside policy and irreversible actions.
+
+### Hiring and onboarding
+- Hire for integrity, communication, learning ability and proven work samples, not promises alone.
+- Use a small paid or otherwise lawful trial task with clear evaluation criteria; never request unpaid production work that creates business value.
+- Verify identity and references proportionately for roles with financial, customer-data or production access.
+- Sign appropriate employment/contractor, confidentiality, IP assignment, data-processing and acceptable-use agreements before granting access; obtain local professional review for applicable law.
+- Onboard with role-specific SOPs, security training, product context and a named reviewer.
+
+### Access and security
+- Use company-controlled email/accounts and individual identities; enforce MFA wherever available.
+- Apply least privilege, separate development/staging/production access, and time-limit elevated access.
+- Never share passwords, OTPs, API keys, recovery codes or customer exports in chat or source code.
+- Store secrets in approved secret managers/environment settings; rotate credentials after suspected exposure or role exit.
+- Require a second reviewer for database migrations, payment/refund changes, auth/RLS changes, production deployments and bulk customer-data operations.
+- Keep an access register and review permissions at least quarterly and whenever a role changes.
+
+### Development and release quality
+- Work in feature branches; protect the production branch and require pull-request review.
+- CI must run lint, type checks, tests and build checks before merge where supported.
+- Use staging with realistic but non-sensitive test data; never copy production personal data into development.
+- Database changes must be versioned migrations with backup/restore and rollback notes.
+- Production releases need a release checklist, named approver, monitoring and a rollback plan.
+- No developer may mark a task complete without linking evidence: tests, screenshots, logs or verified behaviour appropriate to the task.
+
+### Customer operations and brand protection
+- Maintain approved scripts and policies for enquiries, vendor verification, complaints, cancellations, refunds and escalation.
+- Do not promise vendor quality, availability, price, refund or legal outcomes without verification and authority.
+- Track complaints and incidents to resolution; protect customer dignity and respond within published service targets.
+- Use customer consent and collect only data required for a defined purpose; define retention and deletion rules.
+
+### Finance and procurement
+- Maintain a budget register with owner, purpose, free-tier limit, renewal date and cancellation route for every service.
+- No employee may start a paid plan, add a card, accept a recurring contract or purchase software without written approval.
+- Use company-controlled billing accounts and invoices; reconcile spending monthly.
+- Separate maker/checker duties for vendor payouts, refunds and financial adjustments wherever feasible.
+
+### Performance and culture
+- Evaluate measurable outcomes: delivery reliability, defect rate, customer satisfaction, response quality, security compliance and collaboration.
+- Reward people who surface risks early and document mistakes; prohibit blame culture and concealment.
+- Use weekly planning/review and a monthly access, cost, incident and customer-feedback review.
+- Resolve disagreements using customer evidence, documented constraints and agreed decision rights—not hierarchy or guesswork.
+
+### Exit and continuity
+- On exit or role change, revoke access promptly, rotate shared secrets, recover company devices/assets, transfer work and document open risks.
+- Keep at least two authorized maintainers for critical repositories and infrastructure, without sharing personal credentials.
+- Keep current runbooks for deploy, rollback, backup/restore, incident response, vendor support and account recovery.
+- Store company-owned source, domains, billing, analytics and infrastructure under company-controlled accounts, not an employee's personal account.
+
+### Incident response
+- Immediately contain suspected account compromise, data exposure, payment fraud or production outage; preserve logs and evidence.
+- Notify the designated owner and founder promptly; do not delete evidence or make public statements without authorization.
+- Assess affected users, legal notification duties and recovery steps with qualified advice where required.
+- Record root cause, corrective actions, owner and deadline; verify the fix before closing the incident.
+
+### Governance definition of done
+No team process is considered operational until its owner, backup, SOP, access model, escalation path and evidence of a successful test are documented.
