@@ -84,3 +84,19 @@ WEDVIRA is not considered portable until a team member can:
 5. Deploy the application and API without relying on provider-specific business workflows.
 6. Run smoke tests for login, lead intake, vendor discovery, booking, payments (sandbox), notifications, and admin operations.
 7. Switch at least one provider adapter in a staging environment without changing core business tables or business rules.
+
+
+## Commercial cost policy (owner-approved constraint)
+
+WEDVIRA must not introduce recurring third-party software or platform payments by default. The intended product monetization model is a one-time purchase/payment through Google Play where applicable; do not introduce paid SaaS subscriptions, paid automation platforms, paid CRM plans, or metered API services as mandatory dependencies.
+
+- Default to free/open-source/self-managed capabilities already available in the current stack.
+- Before adding any provider, SDK, integration, hosting feature, database add-on, storage tier, API, or automation service, record whether it can create a recurring, usage-based, overage, or renewal charge.
+- Do not enable paid plans, paid add-ons, billing upgrades, trials that auto-convert, or usage-based services without the owner's explicit approval.
+- Set provider quotas, rate limits, budget alerts, and hard usage caps wherever the provider supports them. If hard caps are unavailable, keep the feature disabled until an owner-approved control exists.
+- Every optional paid capability must have a free/manual fallback and must not block core enquiry, vendor, booking, or admin workflows.
+- Never assume a free tier is permanently free or unlimited. Re-check its current limits before relying on it at scale.
+- Google Play one-time purchase is a payment model for the app/product; it does not pay for hosting, databases, domains, messaging, maps, or other infrastructure. Keep those costs at zero where possible and disclose unavoidable renewals (such as the existing domain) separately.
+- No new recurring cost is acceptable without explicit owner approval. If a provider's free limit is reached, degrade gracefully, pause the optional integration, or use the manual fallback rather than silently upgrading.
+
+This policy does not claim that a public internet service can run forever with absolutely no infrastructure cost. It prevents unapproved recurring charges and prevents a paid provider from becoming mandatory to operate WEDVIRA.
