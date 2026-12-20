@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
     const limit = Number.isInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 50;
     const status = params.get("status");
     let query = admin.from("lead_inquiries")
-      .select("id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,categories,message,source,consent_to_share,status,assigned_to,follow_up_at,internal_notes,created_at,updated_at", { count: "exact" })
+      .select("id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,categories,message,source,consent_to_contact,consent_to_share,status,assigned_to,follow_up_at,internal_notes,created_at,updated_at", { count: "exact" })
       .eq("organization_id", org.id).order("created_at", { ascending: false }).limit(limit);
     if (status && statuses.includes(status)) query = query.eq("status", status);
     const { data: leads, error: leadsError, count } = await query;
