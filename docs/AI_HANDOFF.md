@@ -177,3 +177,13 @@ At the end:
 - Deno consent tests failed at type-check because the test file lacked Deno namespace types (`Cannot find name 'Deno'`). The failure was in test typing, not an assertion failure.
 - Added `/// <reference lib="deno.ns" />` to `consent_test.ts` in commit `a96481d2a0f7678fec340158a36741eb463b2b21`.
 - Follow-up push run for the fix was not yet visible at the time of this note; rerun verification is pending. No test pass is claimed.
+
+
+## 2026-12-21 public intake consent gate audit
+- Reopened the live `public-lead-intake` Edge Function (v25). Found it directly queried vendor profiles and upserted `lead_vendor_matches` for every new lead, regardless of `consent_to_share`. This bypassed the separate `match-wedding-lead` consent guard.
+- Added a repository source snapshot at `supabase/functions/public-lead-intake/index.ts`; matching now runs only when `shouldRunVendorMatching(consent_to_share)` returns true. Responses include `requires_consent` for no-consent leads.
+- Added isolated predicate + Deno tests in `supabase/functions/public-lead-intake/consent.ts` and `consent_test.ts`. CI command now runs both matching-function and public-intake consent tests.
+- Commits: `16cce0f`, `7b5d586`, `8fa6b86`, `805ea6b`, `fa45dd1`.
+- Existing CI run `50678720998` for prior test fix completed as cancelled (not green). New CI run for latest commits was not yet available at time of this note.
+- No live Edge Function was deployed. The live v25 function remains unchanged until explicit production approval.
+- Follow-up security review: `lead-source-webhook` requires explicit contact consent before ingest, and only sets vendor-sharing consent from exact boolean true. `vendor-portal` currently manages vendor profile/services, not public lead contact details. Continue reviewing every lead/match reader and notifications before deployment.
