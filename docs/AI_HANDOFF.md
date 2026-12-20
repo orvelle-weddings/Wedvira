@@ -160,3 +160,13 @@ At the end:
 - Still repository-only; no live Edge Function deployment and no production lead records were modified.
 - CI remains unverified. Existing CI workflow checks TypeScript and Next build only; no automated Deno Edge Function tests currently configured.
 - Next: add Deno tests for no-consent, revoked consent, consented matching, unauthorized role, and cross-organization lead IDs; then verify GitHub CI. Live deployment requires explicit approval.
+
+
+## 2026-12-21 consent test coverage
+- Extracted strict opt-in predicate to `supabase/functions/match-wedding-lead/consent.ts`; only boolean `true` authorizes vendor matching.
+- Added Deno tests for false, missing, null, string/number lookalikes, and explicit true in `consent_test.ts`.
+- Wired the deployed-function source copy to the tested predicate.
+- Updated `.github/workflows/wedvira-ci.yml` to install Deno and run the consent tests before TypeScript and Next build.
+- Commits: `c50a542`, `e0dd6a7`, `ea6f7d2`, `e4232db`.
+- GitHub Actions lookup for push event on `e4232db6615564d4bfd71388736fec6cc23db207` returned no workflow runs at check time; CI is therefore not verified.
+- No live Supabase deployment was performed. Next step is to determine why the push workflow did not appear, then run the Deno tests and inspect downstream vendor-facing lead reads before any production release.
