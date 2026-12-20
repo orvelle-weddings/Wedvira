@@ -75,12 +75,12 @@ export default function MyWeddings() {
       customer_id: userId, title: title.trim() || "Our Wedding", event_date: date || null,
       city: city.trim() || null, guest_count: guests ? Number(guests) : null,
       budget_max: budget ? Number(budget) : null, status: "planning",
-    }).select("*").single();
+    } as never).select("*").single();
     if (e1 || !data) { setError(e1?.message || "Could not create your wedding."); setLoading(false); return; }
     const rows = starterTasks.map(([taskTitle, category]) => ({
       wedding_project_id: data.id, title: taskTitle, category, created_by: userId, status: "todo",
     }));
-    const { error: taskError } = await db.from("wedding_tasks").insert(rows);
+    const { error: taskError } = await db.from("wedding_tasks").insert(rows as never);
     const project = data as Project;
     setProjects(current => [project, ...current]);
     setSelected(project.id);
@@ -92,7 +92,7 @@ export default function MyWeddings() {
   async function toggleTask(task: Task) {
     if (!db) return;
     const next = task.status === "done" ? "todo" : "done";
-    const { error: e } = await db.from("wedding_tasks").update({ status: next }).eq("id", task.id);
+    const { error: e } = await db.from("wedding_tasks").update({ status: next } as never).eq("id", task.id);
     if (e) { setError(e.message); return; }
     setTasks(current => current.map(t => t.id === task.id ? { ...t, status: next } : t));
   }
