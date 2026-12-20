@@ -83,3 +83,5 @@ The live database schema and current Edge Function source were inspected before 
 - Do not copy lead phone/email/message to vendors unless the current consent and vendor authorization rules permit the exact fields. The conversion response should return identifiers/counts, not PII.
 
 No database objects or production functions were changed during this schema review.
+
+- Auth schema inspection confirmed `auth.users.email` and `auth.users.email_confirmed_at` exist. The final RPC/Edge Function should require a non-null `email_confirmed_at` and compare normalized `auth.users.email` to normalized `lead_inquiries.email` after authenticating the customer token; never accept a claimed email or confirmation flag from the browser.
