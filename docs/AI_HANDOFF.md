@@ -187,3 +187,11 @@ At the end:
 - Existing CI run `50678720998` for prior test fix completed as cancelled (not green). New CI run for latest commits was not yet available at time of this note.
 - No live Edge Function was deployed. The live v25 function remains unchanged until explicit production approval.
 - Follow-up security review: `lead-source-webhook` requires explicit contact consent before ingest, and only sets vendor-sharing consent from exact boolean true. `vendor-portal` currently manages vendor profile/services, not public lead contact details. Continue reviewing every lead/match reader and notifications before deployment.
+
+
+## 2026-12-21 CI TypeScript boundary fix
+- GitHub Actions run `50678851299` completed with failure. Both Deno consent test suites passed (6 passed, 0 failed).
+- The failure was the Next app's `npx tsc --noEmit` glob including Deno Edge Function sources/tests. TypeScript then reported Deno globals, JSR/HTTPS imports and .ts extension errors because those files are intentionally compiled by Deno, not the Next app's TypeScript config.
+- Updated root `tsconfig.json` to exclude `supabase/functions` from the Next app TypeScript check. Commit: `d00e0a079f3d1cea28fd98388c9cf62d36119765`.
+- A new push workflow run for that commit was not visible at the time of this note; Next TypeScript/build status remains pending verification.
+- No production data or live Edge Functions changed.
