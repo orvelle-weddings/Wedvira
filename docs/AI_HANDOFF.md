@@ -195,3 +195,13 @@ At the end:
 - Updated root `tsconfig.json` to exclude `supabase/functions` from the Next app TypeScript check. Commit: `d00e0a079f3d1cea28fd98388c9cf62d36119765`.
 - A new push workflow run for that commit was not visible at the time of this note; Next TypeScript/build status remains pending verification.
 - No production data or live Edge Functions changed.
+
+
+## 2026-12-21 CI green and vendor-reader audit checkpoint
+- GitHub Actions run `50678969659` for commit `eb09620f35827094603cb49e335eca295b05b3a1` completed successfully.
+- Verified steps: Deno consent tests passed; Next app TypeScript check passed; Next.js production build passed.
+- Vendor-facing Edge Function `vendor-submit-quote` v3 reads `enquiries` joined to `wedding_projects` through `enquiry_vendor_matches`; it does not read `lead_inquiries` or `lead_vendor_matches`. Quote submission rechecks the authenticated vendor membership and exact assigned enquiry match. It is therefore a separate authenticated customer request pipeline, not a reader of public CRM leads.
+- `customer-quotes` v3 reads enquiries filtered by authenticated `customer_id`, and then the corresponding quotes/projects. `customer-accept-quote` delegates acceptance to the ownership-checking RPC. No public lead CRM contact details are read by these customer quote functions.
+- `notification-worker` v8 processes queued notification jobs and sends configured admin email/WhatsApp messages; it does not directly query public lead tables in the inspected source. Need separately inspect the producer that enqueues notification payloads before claiming end-to-end notification privacy.
+- Repository currently has no checked-in source snapshots for the above deployed functions; live sources were inspected read-only. Do not deploy or modify live functions without approval.
+- Remaining: audit every producer of notification_outbox, inspect any admin lead detail UI/handlers for consent display and export paths, and verify consent withdrawal behavior for existing assignments in live read policies. Then prepare a tested deployment bundle and request explicit approval before production rollout.
