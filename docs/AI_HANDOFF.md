@@ -85,3 +85,16 @@ At the end:
 - Roadmap and governance are documented.
 - Existing platform and backend workflow inventory are confirmed, but the critical customer journey is not yet end-to-end verified.
 - Next priority: inspect and test lead intake through vendor response, then quote/booking, before feature expansion.
+
+
+## 2026-12-21 critical workflow finding — lead / quote pipeline mismatch
+- Inspected the live source for public-lead-intake, lead-source-webhook, match-wedding-lead, vendor-submit-quote and customer-accept-quote.
+- The public website enquiry form (src/app/enquire/page.tsx) posts to public-lead-intake.
+- public-lead-intake inserts into public.lead_inquiries and writes automatic matches to public.lead_vendor_matches.
+- lead-source-webhook also inserts into public.lead_inquiries and updates public.lead_source_events.
+- vendor-submit-quote reads public.enquiries and public.enquiry_vendor_matches, and writes public.quotes using enquiry_id.
+- Live database inventory confirms both table pairs exist separately: lead_inquiries / lead_vendor_matches and enquiries / enquiry_vendor_matches. The tables have different columns and different relationship models.
+- Current counts: 4 lead_inquiries; 0 lead_source_events; 0 quotes; 0 bookings; 1 vendor_profile. Both LeadSetu and NeoDove integration records have null last_received_at.
+- This is a verified pipeline mismatch in the currently inspected source: the public enquiry endpoint's lead records/matches are not directly the records queried by vendor-submit-quote. A bridge, migration or unified workflow may exist elsewhere, so do not patch by assumption. Inspect admin-leads, vendor-portal, match-wedding-lead, customer-wedding and database RPC definitions to determine the intended canonical pipeline and safe migration.
+- No writes to business data, no schema changes, no edge function deployments and no live customer/vendor messages were performed during this finding.
+- Next exact task: map all read/write paths for both table families and their RPCs, choose one canonical pipeline, prepare a backward-compatible migration/adapter and test it with isolated synthetic records before any production rollout.
