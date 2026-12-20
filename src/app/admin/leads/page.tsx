@@ -17,7 +17,7 @@ type Lead = {
   categories: string[];
   message: string | null;
   source: string;
-  consent_to_share: boolean;
+  consent_to_share?: boolean | null;
   status: string;
   assigned_to: string | null;
   follow_up_at: string | null;
@@ -116,7 +116,11 @@ export default function AdminLeadsPage() {
           </div>
           <div style={{ marginTop: 13, display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap", padding: "10px 12px", borderRadius: 10, background: lead.consent_to_share === true ? "#edf7f0" : "#fff3ed", color: lead.consent_to_share === true ? "#24633b" : "#8b4429", fontSize: 13, fontWeight: 650 }}>
             {lead.consent_to_share === true ? <ShieldCheck size={17}/> : <ShieldAlert size={17}/>}
-            {lead.consent_to_share === true ? "Vendor-sharing consent given" : "No vendor-sharing consent — do not share with vendors"}
+            {lead.consent_to_share === true
+              ? "Vendor-sharing consent given"
+              : lead.consent_to_share === false
+                ? "No vendor-sharing consent — do not share with vendors"
+                : "Consent status unavailable — verify before any vendor sharing"}
           </div>
           {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.join(", ")}</p>}
           {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
