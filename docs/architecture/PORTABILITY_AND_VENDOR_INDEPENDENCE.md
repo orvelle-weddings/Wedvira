@@ -131,3 +131,12 @@ Read-only inspection of branch `build/wedvira-platform-foundation` and the live 
 - Added `docs/DEPLOY_PORTABLE_NODE.md` with build/run instructions, smoke tests, and limitations.
 - GitHub Actions run #86 for the portable deployment changes was observed as pending/queued at the time of this note. Do not claim the build passed until the run concludes successfully.
 - The repository still lacks a lockfile and the original ordered 42 SQL migrations. The schema/routine snapshots are recovery evidence, not a replacement for the original migrations or a clean restore drill.
+
+
+## Owner payment constraint — Google Play only for WEDVIRA's own digital product
+
+- WEDVIRA must not incur unapproved recurring software/platform subscriptions, paid automation plans, paid CRM plans, paid AI usage, or metered infrastructure add-ons.
+- For eligible Android-distributed digital app purchases, use Google Play one-time products where Google Play policy requires/permits that billing route. Do not assume Play Billing covers hosting, databases, domains, messaging, or other infrastructure.
+- The existing Razorpay Edge Functions (`razorpay-create-order` and `razorpay-webhook`) are present in the live Supabase project. Their presence does not mean they are approved for WEDVIRA's own digital-product checkout. Do not wire or activate a new customer/vendor subscription checkout through them without the owner's explicit approval and a platform-policy review.
+- Any payment gateway used later for third-party wedding bookings may carry transaction fees; treat these as a separate business cost, disclose them before enabling, and obtain owner approval.
+- Never silently convert a free service to paid, enable a trial that auto-renews, or let a provider overage trigger an automatic upgrade.
