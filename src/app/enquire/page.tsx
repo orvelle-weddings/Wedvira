@@ -18,6 +18,7 @@ export default function EnquiryPage() {
   useEffect(()=>{const params=new URLSearchParams(window.location.search);const category=params.get("category");const vendor=params.get("vendor");if(category)setSelected([category]);if(vendor)setVendorContext(vendor);},[]);
   const [message,setMessage]=useState("");
   const [consent,setConsent]=useState(false);
+  const [consentToShare,setConsentToShare]=useState(false);
   const [website,setWebsite]=useState("");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -42,7 +43,7 @@ export default function EnquiryPage() {
           event_types:["Wedding"],message:[vendorContext?`Customer is enquiring about: ${vendorContext}`:"",message.trim()].filter(Boolean).join("\
 ")||null,
           source:"wedvira_mobile_web",coordination_mode:"wedvira_assist",
-          consent_to_contact:consent,consent_to_share:false,website
+          consent_to_contact:consent,consent_to_share:consentToShare,website
         })
       });
       const result=await response.json().catch(()=>({}));
@@ -74,6 +75,7 @@ export default function EnquiryPage() {
         <label>Anything else we should know?<textarea rows={4} maxLength={3000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Share your preferences or requirements"/></label>
         <label style={{position:"absolute",left:"-10000px"}} aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label>
         <label style={{display:"flex",alignItems:"flex-start",gap:10}}><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required style={{width:18,height:18,marginTop:3}}/><span>I agree that WEDVIRA may contact me about this enquiry. My details will only be shared with vendors if I separately agree.</span></label>
+        <label style={{display:"flex",alignItems:"flex-start",gap:10}}><input type="checkbox" checked={consentToShare} onChange={e=>setConsentToShare(e.target.checked)} style={{width:18,height:18,marginTop:3}}/><span><strong>Optional:</strong> I agree that WEDVIRA may share the wedding requirements and my contact details with relevant verified vendors so they can contact me with availability and quotes. I can leave this unchecked and still submit my enquiry.</span></label>
         {error&&<p role="alert" style={{color:"#efb8b8"}}>{error}</p>}
         <button type="submit" disabled={busy}>{busy?"Sending enquiry…":"Send my enquiry"} <ArrowRight size={16}/></button>
         <small>Your enquiry is subject to verification and vendor availability. Submitting does not confirm a booking.</small>
