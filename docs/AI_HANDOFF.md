@@ -98,3 +98,15 @@ At the end:
 - This is a verified pipeline mismatch in the currently inspected source: the public enquiry endpoint's lead records/matches are not directly the records queried by vendor-submit-quote. A bridge, migration or unified workflow may exist elsewhere, so do not patch by assumption. Inspect admin-leads, vendor-portal, match-wedding-lead, customer-wedding and database RPC definitions to determine the intended canonical pipeline and safe migration.
 - No writes to business data, no schema changes, no edge function deployments and no live customer/vendor messages were performed during this finding.
 - Next exact task: map all read/write paths for both table families and their RPCs, choose one canonical pipeline, prepare a backward-compatible migration/adapter and test it with isolated synthetic records before any production rollout.
+
+
+## 2026-12-21 extended workflow mapping
+- admin-leads v10 is built around public.lead_inquiries for the WEDVIRA operations CRM.
+- vendor-submit-quote v3 is built around public.enquiries + public.enquiry_vendor_matches.
+- customer-wedding v12 is a separate authenticated customer flow: it creates wedding_projects, enquiries, enquiry_vendor_matches and wedding_bookings. This is the path that currently feeds the quote function's expected enquiry records.
+- The public /enquire page inspected in src/app/enquire/page.tsx calls public-lead-intake, not customer-wedding. Therefore the public marketing enquiry and the authenticated customer booking/quote flow are separate workflows, not one continuous flow.
+- admin-dashboard v5 counts both lead_inquiries and enquiries separately, which supports the finding that two pipelines are intentionally or historically present.
+- vendor-portal v14 manages vendor profile/services; vendor-submit-quote is a separate endpoint and expects an assigned enquiry match.
+- Do not assume that a public lead is automatically available in vendor quote inbox. Current source shows no such bridge in public-lead-intake or lead-source-webhook.
+- Design decision required internally: decide whether public leads should remain WEDVIRA-admin managed until qualification/consent and then be converted into a customer wedding/enquiry, or whether a safe direct vendor workflow should be built on lead_inquiries. Do not expose contact details to vendors unless consent_to_share is explicitly true and the vendor match is authorized.
+- No schema/code/deployment changes were made during this mapping. Next step: inspect SQL RPC definitions, table policies and the frontend vendor/customer pages; then prepare the smallest backward-compatible bridge and synthetic tests.
