@@ -1,0 +1,3316 @@
+{
+  "enums": [],
+  "views": [
+    {
+      "name": "lead_pipeline_summary",
+      "definition": " SELECT organization_id,\n    status,\n    count(*) AS lead_count,\n    count(*) FILTER (WHERE follow_up_at IS NOT NULL AND follow_up_at <= now()) AS follow_ups_due,\n    count(*) FILTER (WHERE created_at >= date_trunc('day'::text, now())) AS received_today,\n    max(created_at) AS latest_enquiry_at\n   FROM lead_inquiries\n  WHERE organization_id IS NOT NULL\n  GROUP BY organization_id, status;"
+    }
+  ],
+  "tables": [
+    {
+      "table": "audit_logs",
+      "columns": [
+        {
+          "name": "id",
+          "type": "bigint",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "entity_type",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "entity_id",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX audit_logs_pkey ON public.audit_logs USING btree (id)",
+        "CREATE INDEX audit_logs_actor_user_id_idx ON public.audit_logs USING btree (actor_user_id)",
+        "CREATE INDEX audit_logs_organization_id_idx ON public.audit_logs USING btree (organization_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "audit_logs_actor_user_id_fkey",
+          "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "audit_logs_organization_id_fkey",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "audit_logs_pkey",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "booking_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "booking_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX booking_events_pkey ON public.booking_events USING btree (id)",
+        "CREATE INDEX booking_events_booking_id_idx ON public.booking_events USING btree (booking_id)",
+        "CREATE INDEX booking_events_created_by_idx ON public.booking_events USING btree (created_by)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "booking_events_booking_id_fkey",
+          "definition": "FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "booking_events_created_by_fkey",
+          "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+        },
+        {
+          "name": "booking_events_pkey",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "bookings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "wedding_project_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "vendor_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "quote_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "booking_reference",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "event_date",
+          "type": "date",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "agreed_amount",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "currency",
+          "type": "character(3)",
+          "default": "'INR'::bpchar",
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'requested'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX bookings_pkey ON public.bookings USING btree (id)",
+        "CREATE UNIQUE INDEX bookings_booking_reference_key ON public.bookings USING btree (booking_reference)",
+        "CREATE INDEX idx_bookings_customer ON public.bookings USING btree (customer_id, created_at DESC)",
+        "CREATE INDEX idx_bookings_vendor ON public.bookings USING btree (vendor_id, status)",
+        "CREATE INDEX bookings_quote_id_idx ON public.bookings USING btree (quote_id)",
+        "CREATE INDEX bookings_wedding_project_id_idx ON public.bookings USING btree (wedding_project_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "bookings_agreed_amount_check",
+          "definition": "CHECK (agreed_amount >= 0::numeric)"
+        },
+        {
+          "name": "bookings_booking_reference_key",
+          "definition": "UNIQUE (booking_reference)"
+        },
+        {
+          "name": "bookings_customer_id_fkey",
+          "definition": "FOREIGN KEY (customer_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "bookings_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "bookings_quote_id_fkey",
+          "definition": "FOREIGN KEY (quote_id) REFERENCES quotes(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "bookings_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['requested'::text, 'confirmed'::text, 'in_progress'::text, 'completed'::text, 'cancelled'::text, 'disputed'::text]))"
+        },
+        {
+          "name": "bookings_vendor_id_fkey",
+          "definition": "FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "bookings_wedding_project_id_fkey",
+          "definition": "FOREIGN KEY (wedding_project_id) REFERENCES wedding_projects(id) ON DELETE RESTRICT"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "enquiries",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "wedding_project_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "subject",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'new'::text",
+          "not_null": true
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "default": "'website'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX enquiries_pkey ON public.enquiries USING btree (id)",
+        "CREATE INDEX idx_enquiries_customer ON public.enquiries USING btree (customer_id, created_at DESC)",
+        "CREATE INDEX enquiries_wedding_project_id_idx ON public.enquiries USING btree (wedding_project_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "enquiries_customer_id_fkey",
+          "definition": "FOREIGN KEY (customer_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "enquiries_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "enquiries_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['new'::text, 'matching'::text, 'sent'::text, 'responded'::text, 'shortlisted'::text, 'converted'::text, 'closed'::text]))"
+        },
+        {
+          "name": "enquiries_wedding_project_id_fkey",
+          "definition": "FOREIGN KEY (wedding_project_id) REFERENCES wedding_projects(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "enquiry_vendor_matches",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "enquiry_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "vendor_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'invited'::text",
+          "not_null": true
+        },
+        {
+          "name": "assigned_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX enquiry_vendor_matches_pkey ON public.enquiry_vendor_matches USING btree (id)",
+        "CREATE UNIQUE INDEX enquiry_vendor_matches_enquiry_id_vendor_id_key ON public.enquiry_vendor_matches USING btree (enquiry_id, vendor_id)",
+        "CREATE INDEX idx_matches_vendor ON public.enquiry_vendor_matches USING btree (vendor_id, status)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "enquiry_vendor_matches_enquiry_id_fkey",
+          "definition": "FOREIGN KEY (enquiry_id) REFERENCES enquiries(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "enquiry_vendor_matches_enquiry_id_vendor_id_key",
+          "definition": "UNIQUE (enquiry_id, vendor_id)"
+        },
+        {
+          "name": "enquiry_vendor_matches_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "enquiry_vendor_matches_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['invited'::text, 'viewed'::text, 'interested'::text, 'declined'::text, 'quoted'::text, 'selected'::text]))"
+        },
+        {
+          "name": "enquiry_vendor_matches_vendor_id_fkey",
+          "definition": "FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "growth_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "event_name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "default": "'direct'::text",
+          "not_null": true
+        },
+        {
+          "name": "referral_code",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "page_path",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "campaign",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "anonymous_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX growth_events_pkey ON public.growth_events USING btree (id)",
+        "CREATE INDEX growth_events_org_created_idx ON public.growth_events USING btree (organization_id, created_at DESC)",
+        "CREATE INDEX growth_events_source_created_idx ON public.growth_events USING btree (organization_id, source, created_at DESC)",
+        "CREATE INDEX growth_events_name_created_idx ON public.growth_events USING btree (organization_id, event_name, created_at DESC)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "growth_events_event_name_check",
+          "definition": "CHECK (event_name = ANY (ARRAY['page_view'::text, 'tool_used'::text, 'share_clicked'::text, 'install_prompt'::text, 'install_completed'::text, 'referral_visit'::text, 'enquiry_submitted'::text]))"
+        },
+        {
+          "name": "growth_events_organization_id_fkey",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "growth_events_pkey",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "lead_activities",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "lead_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "activity_type",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX lead_activities_pkey ON public.lead_activities USING btree (id)",
+        "CREATE INDEX lead_activities_lead_created_idx ON public.lead_activities USING btree (lead_id, created_at DESC)",
+        "CREATE INDEX lead_activities_actor_idx ON public.lead_activities USING btree (actor_user_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "lead_activities_activity_type_check",
+          "definition": "CHECK (activity_type = ANY (ARRAY['created'::text, 'status_changed'::text, 'assigned'::text, 'follow_up_scheduled'::text, 'note_added'::text, 'updated'::text]))"
+        },
+        {
+          "name": "lead_activities_actor_user_id_fkey",
+          "definition": "FOREIGN KEY (actor_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "lead_activities_lead_id_fkey",
+          "definition": "FOREIGN KEY (lead_id) REFERENCES lead_inquiries(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "lead_activities_pkey",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "lead_inquiries",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "full_name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "event_date",
+          "type": "date",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "guest_count",
+          "type": "integer",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "budget_min",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "budget_max",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "categories",
+          "type": "text[]",
+          "default": "'{}'::text[]",
+          "not_null": true
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "default": "'website'::text",
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'new'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "assigned_to",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "follow_up_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "internal_notes",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "referral_code",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "landing_path",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "utm_campaign",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "country_code",
+          "type": "text",
+          "default": "'IN'::text",
+          "not_null": true
+        },
+        {
+          "name": "currency_code",
+          "type": "text",
+          "default": "'INR'::text",
+          "not_null": true
+        },
+        {
+          "name": "event_types",
+          "type": "text[]",
+          "default": "'{}'::text[]",
+          "not_null": true
+        },
+        {
+          "name": "coordination_mode",
+          "type": "text",
+          "default": "'wedvira_assist'::text",
+          "not_null": true
+        },
+        {
+          "name": "consent_to_share",
+          "type": "boolean",
+          "default": "false",
+          "not_null": true
+        },
+        {
+          "name": "consent_to_contact",
+          "type": "boolean",
+          "default": "false",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX lead_inquiries_pkey ON public.lead_inquiries USING btree (id)",
+        "CREATE INDEX lead_inquiries_created_at_idx ON public.lead_inquiries USING btree (created_at DESC)",
+        "CREATE INDEX lead_inquiries_status_idx ON public.lead_inquiries USING btree (status)",
+        "CREATE INDEX lead_inquiries_assigned_to_idx ON public.lead_inquiries USING btree (assigned_to)",
+        "CREATE INDEX lead_inquiries_follow_up_at_idx ON public.lead_inquiries USING btree (follow_up_at) WHERE (follow_up_at IS NOT NULL)",
+        "CREATE INDEX lead_inquiries_org_created_idx ON public.lead_inquiries USING btree (organization_id, created_at DESC)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "lead_inquiries_assigned_to_fkey",
+          "definition": "FOREIGN KEY (assigned_to) REFERENCES auth.users(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "lead_inquiries_budget_max_check",
+          "definition": "CHECK (budget_max IS NULL OR budget_max >= 0::numeric)"
+        },
+        {
+          "name": "lead_inquiries_budget_min_check",
+          "definition": "CHECK (budget_min IS NULL OR budget_min >= 0::numeric)"
+        },
+        {
+          "name": "lead_inquiries_coordination_mode_check",
+          "definition": "CHECK (coordination_mode = ANY (ARRAY['wedvira_assist'::text, 'direct_vendor'::text])) NOT VALID"
+        },
+        {
+          "name": "lead_inquiries_full_name_check",
+          "definition": "CHECK (char_length(full_name) >= 2 AND char_length(full_name) <= 120)"
+        },
+        {
+          "name": "lead_inquiries_guest_count_check",
+          "definition": "CHECK (guest_count IS NULL OR guest_count >= 1 AND guest_count <= 100000)"
+        },
+        {
+          "name": "lead_inquiries_organization_id_fkey",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "lead_inquiries_phone_check",
+          "definition": "CHECK (phone ~ '^[0-9+() -]{8,20}$'::text)"
+        },
+        {
+          "name": "lead_inquiries_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "lead_inquiries_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['new'::text, 'contacted'::text, 'qualified'::text, 'closed'::text, 'spam'::text]))"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "lead_intake_rate_limits",
+      "columns": [
+        {
+          "name": "ip_hash",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "window_started_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "request_count",
+          "type": "integer",
+          "default": "1",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX lead_intake_rate_limits_pkey ON public.lead_intake_rate_limits USING btree (ip_hash)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "lead_intake_rate_limits_pkey",
+          "definition": "PRIMARY KEY (ip_hash)"
+        },
+        {
+          "name": "lead_intake_rate_limits_request_count_check",
+          "definition": "CHECK (request_count > 0)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "lead_source_events",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "integration_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "external_event_id",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "lead_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'received'::text",
+          "not_null": true
+        },
+        {
+          "name": "payload_hash",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "received_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "processed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": false
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX lead_source_events_pkey ON public.lead_source_events USING btree (id)",
+        "CREATE UNIQUE INDEX lead_source_events_integration_id_external_event_id_key ON public.lead_source_events USING btree (integration_id, external_event_id)",
+        "CREATE INDEX lead_source_events_lead_idx ON public.lead_source_events USING btree (lead_id) WHERE (lead_id IS NOT NULL)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "lead_source_events_integration_id_external_event_id_key",
+          "definition": "UNIQUE (integration_id, external_event_id)"
+        },
+        {
+          "name": "lead_source_events_integration_id_fkey",
+          "definition": "FOREIGN KEY (integration_id) REFERENCES lead_source_integrations(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "lead_source_events_lead_id_fkey",
+          "definition": "FOREIGN KEY (lead_id) REFERENCES lead_inquiries(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "lead_source_events_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "lead_source_events_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['received'::text, 'processed'::text, 'rejected'::text, 'failed'::text]))"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "lead_source_integrations",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "provider",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "token_hash",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'active'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "last_received_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "metadata",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX lead_source_integrations_pkey ON public.lead_source_integrations USING btree (id)",
+        "CREATE UNIQUE INDEX lead_source_integrations_token_hash_key ON public.lead_source_integrations USING btree (token_hash)",
+        "CREATE INDEX lead_source_integrations_org_idx ON public.lead_source_integrations USING btree (organization_id, provider, status)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "lead_source_integrations_organization_id_fkey",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "lead_source_integrations_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "lead_source_integrations_provider_check",
+          "definition": "CHECK (provider = ANY (ARRAY['meta'::text, 'google_ads'::text, 'partner'::text, 'crm'::text, 'other'::text, 'neodove'::text, 'leadsetu'::text, 'n8n'::text]))"
+        },
+        {
+          "name": "lead_source_integrations_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['active'::text, 'paused'::text, 'revoked'::text]))"
+        },
+        {
+          "name": "lead_source_integrations_token_hash_key",
+          "definition": "UNIQUE (token_hash)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "lead_vendor_matches",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "lead_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "vendor_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "match_score",
+          "type": "integer",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "match_reasons",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        },
+        {
+          "name": "availability_status",
+          "type": "text",
+          "default": "'unknown'::text",
+          "not_null": true
+        },
+        {
+          "name": "outreach_status",
+          "type": "text",
+          "default": "'not_contacted'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX lead_vendor_matches_pkey ON public.lead_vendor_matches USING btree (id)",
+        "CREATE UNIQUE INDEX lead_vendor_matches_lead_id_vendor_id_key ON public.lead_vendor_matches USING btree (lead_id, vendor_id)",
+        "CREATE INDEX lead_vendor_matches_lead_score_idx ON public.lead_vendor_matches USING btree (lead_id, match_score DESC)",
+        "CREATE INDEX lead_vendor_matches_vendor_id_idx ON public.lead_vendor_matches USING btree (vendor_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "lead_vendor_matches_availability_status_check",
+          "definition": "CHECK (availability_status = ANY (ARRAY['unknown'::text, 'available'::text, 'unavailable'::text, 'needs_confirmation'::text]))"
+        },
+        {
+          "name": "lead_vendor_matches_lead_id_fkey",
+          "definition": "FOREIGN KEY (lead_id) REFERENCES lead_inquiries(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "lead_vendor_matches_lead_id_vendor_id_key",
+          "definition": "UNIQUE (lead_id, vendor_id)"
+        },
+        {
+          "name": "lead_vendor_matches_match_score_check",
+          "definition": "CHECK (match_score >= 0 AND match_score <= 100)"
+        },
+        {
+          "name": "lead_vendor_matches_outreach_status_check",
+          "definition": "CHECK (outreach_status = ANY (ARRAY['not_contacted'::text, 'invited'::text, 'viewed'::text, 'interested'::text, 'declined'::text, 'quoted'::text, 'selected'::text]))"
+        },
+        {
+          "name": "lead_vendor_matches_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "lead_vendor_matches_vendor_id_fkey",
+          "definition": "FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "notification_outbox",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "lead_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "event_type",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "channels",
+          "type": "text[]",
+          "default": "ARRAY['whatsapp'::text, 'email'::text]",
+          "not_null": true
+        },
+        {
+          "name": "payload",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'queued'::text",
+          "not_null": true
+        },
+        {
+          "name": "attempts",
+          "type": "integer",
+          "default": "0",
+          "not_null": true
+        },
+        {
+          "name": "last_error",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "processed_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "scheduled_for",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "locked_at",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": false
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX notification_outbox_pkey ON public.notification_outbox USING btree (id)",
+        "CREATE INDEX notification_outbox_queue_idx ON public.notification_outbox USING btree (status, created_at) WHERE (status = ANY (ARRAY['queued'::text, 'partial'::text, 'failed'::text]))",
+        "CREATE UNIQUE INDEX notification_outbox_one_new_lead_per_lead ON public.notification_outbox USING btree (lead_id) WHERE (event_type = 'new_lead'::text)",
+        "CREATE UNIQUE INDEX notification_outbox_followup_schedule_unique ON public.notification_outbox USING btree (lead_id, scheduled_for) WHERE (event_type = 'follow_up_due'::text)",
+        "CREATE INDEX notification_outbox_due_idx ON public.notification_outbox USING btree (status, scheduled_for) WHERE (event_type = 'follow_up_due'::text)",
+        "CREATE INDEX notification_outbox_organization_id_idx ON public.notification_outbox USING btree (organization_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "notification_outbox_attempts_check",
+          "definition": "CHECK (attempts >= 0)"
+        },
+        {
+          "name": "notification_outbox_event_type_check",
+          "definition": "CHECK (event_type = ANY (ARRAY['new_lead'::text, 'follow_up_due'::text]))"
+        },
+        {
+          "name": "notification_outbox_lead_id_fkey",
+          "definition": "FOREIGN KEY (lead_id) REFERENCES lead_inquiries(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "notification_outbox_organization_id_fkey",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "notification_outbox_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "notification_outbox_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['queued'::text, 'processing'::text, 'sent'::text, 'partial'::text, 'failed'::text, 'skipped'::text]))"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "organization_members",
+      "columns": [
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "role",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX organization_members_pkey ON public.organization_members USING btree (organization_id, user_id)",
+        "CREATE INDEX idx_org_members_user ON public.organization_members USING btree (user_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "organization_members_organization_id_fkey",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "organization_members_pkey",
+          "definition": "PRIMARY KEY (organization_id, user_id)"
+        },
+        {
+          "name": "organization_members_role_check",
+          "definition": "CHECK (role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text, 'staff'::text, 'viewer'::text]))"
+        },
+        {
+          "name": "organization_members_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "organizations",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "organization_type",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'pending'::text",
+          "not_null": true
+        },
+        {
+          "name": "legal_name",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "email",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "website_url",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "service_city",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "service_areas",
+          "type": "text[]",
+          "default": "'{}'::text[]",
+          "not_null": true
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX organizations_pkey ON public.organizations USING btree (id)",
+        "CREATE UNIQUE INDEX organizations_slug_key ON public.organizations USING btree (slug)",
+        "CREATE INDEX idx_vendor_profiles_city ON public.organizations USING btree (service_city)",
+        "CREATE INDEX organizations_service_city_idx ON public.organizations USING btree (service_city) WHERE (status = 'active'::text)",
+        "CREATE INDEX organizations_service_areas_gin_idx ON public.organizations USING gin (service_areas) WHERE (status = 'active'::text)",
+        "CREATE INDEX organizations_created_by_idx ON public.organizations USING btree (created_by)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "organizations_created_by_fkey",
+          "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+        },
+        {
+          "name": "organizations_organization_type_check",
+          "definition": "CHECK (organization_type = ANY (ARRAY['vendor'::text, 'planner'::text, 'venue'::text, 'agency'::text, 'creator'::text, 'partner'::text, 'internal'::text, 'platform'::text]))"
+        },
+        {
+          "name": "organizations_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "organizations_slug_key",
+          "definition": "UNIQUE (slug)"
+        },
+        {
+          "name": "organizations_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'active'::text, 'suspended'::text, 'rejected'::text]))"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "payment_records",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "booking_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "payment_provider",
+          "type": "text",
+          "default": "'razorpay'::text",
+          "not_null": true
+        },
+        {
+          "name": "provider_order_id",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "provider_payment_id",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "amount_inr",
+          "type": "bigint",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "payment_type",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "payment_status",
+          "type": "text",
+          "default": "'pending'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX payment_records_pkey ON public.payment_records USING btree (id)",
+        "CREATE UNIQUE INDEX payment_records_provider_order_id_key ON public.payment_records USING btree (provider_order_id)",
+        "CREATE UNIQUE INDEX payment_records_provider_payment_id_key ON public.payment_records USING btree (provider_payment_id)",
+        "CREATE INDEX payment_records_booking_id_idx ON public.payment_records USING btree (booking_id)",
+        "CREATE INDEX payment_records_user_id_idx ON public.payment_records USING btree (user_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "payment_records_amount_inr_check",
+          "definition": "CHECK (amount_inr >= 0)"
+        },
+        {
+          "name": "payment_records_booking_id_fkey",
+          "definition": "FOREIGN KEY (booking_id) REFERENCES wedding_bookings(id)"
+        },
+        {
+          "name": "payment_records_payment_status_check",
+          "definition": "CHECK (payment_status = ANY (ARRAY['pending'::text, 'success'::text, 'failed'::text, 'refunded'::text]))"
+        },
+        {
+          "name": "payment_records_payment_type_check",
+          "definition": "CHECK (payment_type = ANY (ARRAY['subscription'::text, 'booking'::text, 'other'::text]))"
+        },
+        {
+          "name": "payment_records_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "payment_records_provider_order_id_key",
+          "definition": "UNIQUE (provider_order_id)"
+        },
+        {
+          "name": "payment_records_provider_payment_id_key",
+          "definition": "UNIQUE (provider_payment_id)"
+        },
+        {
+          "name": "payment_records_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "portfolio_assets",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "vendor_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "asset_type",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "storage_path",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "caption",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "display_order",
+          "type": "integer",
+          "default": "0",
+          "not_null": true
+        },
+        {
+          "name": "is_public",
+          "type": "boolean",
+          "default": "false",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX portfolio_assets_pkey ON public.portfolio_assets USING btree (id)",
+        "CREATE INDEX portfolio_assets_vendor_public_idx ON public.portfolio_assets USING btree (vendor_id, display_order) WHERE (is_public = true)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "portfolio_assets_asset_type_check",
+          "definition": "CHECK (asset_type = ANY (ARRAY['image'::text, 'video'::text, 'document'::text]))"
+        },
+        {
+          "name": "portfolio_assets_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "portfolio_assets_vendor_id_fkey",
+          "definition": "FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "profiles",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "full_name",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "account_type",
+          "type": "text",
+          "default": "'customer'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "profiles_account_type_check",
+          "definition": "CHECK (account_type = ANY (ARRAY['customer'::text, 'vendor'::text, 'manager'::text]))"
+        },
+        {
+          "name": "profiles_id_fkey",
+          "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "profiles_pkey",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "quotes",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "enquiry_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "vendor_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "default": "1",
+          "not_null": true
+        },
+        {
+          "name": "amount",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "currency",
+          "type": "character(3)",
+          "default": "'INR'::bpchar",
+          "not_null": true
+        },
+        {
+          "name": "scope",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        },
+        {
+          "name": "exclusions",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "valid_until",
+          "type": "date",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'draft'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX quotes_pkey ON public.quotes USING btree (id)",
+        "CREATE UNIQUE INDEX quotes_enquiry_id_vendor_id_version_key ON public.quotes USING btree (enquiry_id, vendor_id, version)",
+        "CREATE INDEX idx_quotes_enquiry ON public.quotes USING btree (enquiry_id, vendor_id)",
+        "CREATE INDEX quotes_created_by_idx ON public.quotes USING btree (created_by)",
+        "CREATE INDEX quotes_vendor_id_idx ON public.quotes USING btree (vendor_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "quotes_amount_check",
+          "definition": "CHECK (amount >= 0::numeric)"
+        },
+        {
+          "name": "quotes_created_by_fkey",
+          "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+        },
+        {
+          "name": "quotes_enquiry_id_fkey",
+          "definition": "FOREIGN KEY (enquiry_id) REFERENCES enquiries(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "quotes_enquiry_id_vendor_id_version_key",
+          "definition": "UNIQUE (enquiry_id, vendor_id, version)"
+        },
+        {
+          "name": "quotes_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "quotes_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['draft'::text, 'submitted'::text, 'accepted'::text, 'rejected'::text, 'expired'::text, 'withdrawn'::text]))"
+        },
+        {
+          "name": "quotes_vendor_id_fkey",
+          "definition": "FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "referrals",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "referrer_user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "referred_user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "referred_organization_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "booking_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "referral_code",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'registered'::text",
+          "not_null": true
+        },
+        {
+          "name": "reward_amount",
+          "type": "numeric(14,2)",
+          "default": "0",
+          "not_null": true
+        },
+        {
+          "name": "currency",
+          "type": "character(3)",
+          "default": "'INR'::bpchar",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX referrals_pkey ON public.referrals USING btree (id)",
+        "CREATE UNIQUE INDEX referrals_booking_id_key ON public.referrals USING btree (booking_id)",
+        "CREATE INDEX referrals_referred_organization_id_idx ON public.referrals USING btree (referred_organization_id)",
+        "CREATE INDEX referrals_referred_user_id_idx ON public.referrals USING btree (referred_user_id)",
+        "CREATE INDEX referrals_referrer_user_id_idx ON public.referrals USING btree (referrer_user_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "referrals_booking_id_fkey",
+          "definition": "FOREIGN KEY (booking_id) REFERENCES bookings(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "referrals_booking_id_key",
+          "definition": "UNIQUE (booking_id)"
+        },
+        {
+          "name": "referrals_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "referrals_referred_organization_id_fkey",
+          "definition": "FOREIGN KEY (referred_organization_id) REFERENCES organizations(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "referrals_referred_user_id_fkey",
+          "definition": "FOREIGN KEY (referred_user_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+        },
+        {
+          "name": "referrals_referrer_user_id_fkey",
+          "definition": "FOREIGN KEY (referrer_user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "referrals_reward_amount_check",
+          "definition": "CHECK (reward_amount >= 0::numeric)"
+        },
+        {
+          "name": "referrals_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['registered'::text, 'qualified'::text, 'reward_pending'::text, 'paid'::text, 'rejected'::text]))"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "subscription_plans",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "code",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "price_inr",
+          "type": "integer",
+          "default": "0",
+          "not_null": true
+        },
+        {
+          "name": "billing_interval",
+          "type": "text",
+          "default": "'month'::text",
+          "not_null": true
+        },
+        {
+          "name": "trial_days",
+          "type": "integer",
+          "default": "0",
+          "not_null": true
+        },
+        {
+          "name": "features",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "default": "true",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX subscription_plans_pkey ON public.subscription_plans USING btree (id)",
+        "CREATE UNIQUE INDEX subscription_plans_code_key ON public.subscription_plans USING btree (code)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "subscription_plans_code_key",
+          "definition": "UNIQUE (code)"
+        },
+        {
+          "name": "subscription_plans_pkey",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "subscriptions",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "plan_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'trialing'::text",
+          "not_null": true
+        },
+        {
+          "name": "trial_started_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "trial_ends_at",
+          "type": "timestamp with time zone",
+          "default": "(now() + '72:00:00'::interval)",
+          "not_null": true
+        },
+        {
+          "name": "current_period_start",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "current_period_end",
+          "type": "timestamp with time zone",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "cancel_at_period_end",
+          "type": "boolean",
+          "default": "false",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX subscriptions_pkey ON public.subscriptions USING btree (user_id)",
+        "CREATE INDEX subscriptions_plan_id_idx ON public.subscriptions USING btree (plan_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "subscriptions_pkey",
+          "definition": "PRIMARY KEY (user_id)"
+        },
+        {
+          "name": "subscriptions_plan_id_fkey",
+          "definition": "FOREIGN KEY (plan_id) REFERENCES subscription_plans(id)"
+        },
+        {
+          "name": "subscriptions_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['trialing'::text, 'active'::text, 'expired'::text, 'cancelled'::text, 'past_due'::text]))"
+        },
+        {
+          "name": "subscriptions_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "user_notification_reads",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "notification_key",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX user_notification_reads_pkey ON public.user_notification_reads USING btree (user_id, notification_key)",
+        "CREATE INDEX user_notification_reads_user_read_at_idx ON public.user_notification_reads USING btree (user_id, read_at DESC)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "user_notification_reads_key_length",
+          "definition": "CHECK (char_length(notification_key) >= 1 AND char_length(notification_key) <= 180)"
+        },
+        {
+          "name": "user_notification_reads_pkey",
+          "definition": "PRIMARY KEY (user_id, notification_key)"
+        },
+        {
+          "name": "user_notification_reads_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "vendor_applications",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "user_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "business_name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "phone",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "portfolio_url",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "application_status",
+          "type": "text",
+          "default": "'pending'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX vendor_applications_pkey ON public.vendor_applications USING btree (id)",
+        "CREATE INDEX vendor_applications_user_id_idx ON public.vendor_applications USING btree (user_id)",
+        "CREATE UNIQUE INDEX vendor_applications_one_active_per_user_idx ON public.vendor_applications USING btree (user_id) WHERE (application_status = ANY (ARRAY['pending'::text, 'approved'::text]))"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "vendor_applications_application_status_check",
+          "definition": "CHECK (application_status = ANY (ARRAY['pending'::text, 'under_review'::text, 'approved'::text, 'rejected'::text]))"
+        },
+        {
+          "name": "vendor_applications_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "vendor_applications_user_id_fkey",
+          "definition": "FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "vendor_profiles",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "organization_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "display_name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "slug",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "tagline",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "primary_category",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "categories",
+          "type": "text[]",
+          "default": "'{}'::text[]",
+          "not_null": true
+        },
+        {
+          "name": "starting_price",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "currency",
+          "type": "character(3)",
+          "default": "'INR'::bpchar",
+          "not_null": true
+        },
+        {
+          "name": "years_experience",
+          "type": "integer",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "verification_status",
+          "type": "text",
+          "default": "'pending'::text",
+          "not_null": true
+        },
+        {
+          "name": "is_published",
+          "type": "boolean",
+          "default": "false",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX vendor_profiles_pkey ON public.vendor_profiles USING btree (id)",
+        "CREATE UNIQUE INDEX vendor_profiles_organization_id_key ON public.vendor_profiles USING btree (organization_id)",
+        "CREATE UNIQUE INDEX vendor_profiles_slug_key ON public.vendor_profiles USING btree (slug)",
+        "CREATE INDEX idx_vendor_profiles_category ON public.vendor_profiles USING btree (primary_category)",
+        "CREATE INDEX vendor_profiles_public_category_idx ON public.vendor_profiles USING btree (primary_category, created_at DESC) WHERE ((is_published = true) AND (verification_status = 'verified'::text))",
+        "CREATE INDEX vendor_profiles_org_idx ON public.vendor_profiles USING btree (organization_id)",
+        "CREATE INDEX vendor_profiles_category_published_idx ON public.vendor_profiles USING btree (primary_category, is_published, verification_status)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "vendor_profiles_organization_id_fkey",
+          "definition": "FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "vendor_profiles_organization_id_key",
+          "definition": "UNIQUE (organization_id)"
+        },
+        {
+          "name": "vendor_profiles_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "vendor_profiles_slug_key",
+          "definition": "UNIQUE (slug)"
+        },
+        {
+          "name": "vendor_profiles_verification_status_check",
+          "definition": "CHECK (verification_status = ANY (ARRAY['pending'::text, 'verified'::text, 'rejected'::text]))"
+        },
+        {
+          "name": "vendor_profiles_years_experience_check",
+          "definition": "CHECK (years_experience IS NULL OR years_experience >= 0)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "vendor_services",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "vendor_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "price_from",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "price_to",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "currency",
+          "type": "character(3)",
+          "default": "'INR'::bpchar",
+          "not_null": true
+        },
+        {
+          "name": "is_active",
+          "type": "boolean",
+          "default": "true",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX vendor_services_pkey ON public.vendor_services USING btree (id)",
+        "CREATE INDEX idx_vendor_services_vendor ON public.vendor_services USING btree (vendor_id)",
+        "CREATE INDEX vendor_services_vendor_active_idx ON public.vendor_services USING btree (vendor_id, category) WHERE (is_active = true)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "vendor_services_check",
+          "definition": "CHECK (price_from IS NULL OR price_to IS NULL OR price_to >= price_from)"
+        },
+        {
+          "name": "vendor_services_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "vendor_services_vendor_id_fkey",
+          "definition": "FOREIGN KEY (vendor_id) REFERENCES vendor_profiles(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "wedding_bookings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "event_name",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "event_date",
+          "type": "date",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "guest_count",
+          "type": "integer",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "budget_inr",
+          "type": "bigint",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "requirements",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "not_null": true
+        },
+        {
+          "name": "booking_status",
+          "type": "text",
+          "default": "'enquiry'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX wedding_bookings_pkey ON public.wedding_bookings USING btree (id)",
+        "CREATE INDEX wedding_bookings_customer_id_idx ON public.wedding_bookings USING btree (customer_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "wedding_bookings_booking_status_check",
+          "definition": "CHECK (booking_status = ANY (ARRAY['enquiry'::text, 'planning'::text, 'confirmed'::text, 'completed'::text, 'cancelled'::text]))"
+        },
+        {
+          "name": "wedding_bookings_customer_id_fkey",
+          "definition": "FOREIGN KEY (customer_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+        },
+        {
+          "name": "wedding_bookings_pkey",
+          "definition": "PRIMARY KEY (id)"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "wedding_cloud_files",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "wedding_project_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "owner_id",
+          "type": "uuid",
+          "default": "auth.uid()",
+          "not_null": true
+        },
+        {
+          "name": "file_name",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "storage_path",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "content_type",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "file_size",
+          "type": "bigint",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "default": "'document'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX wedding_cloud_files_pkey ON public.wedding_cloud_files USING btree (id)",
+        "CREATE UNIQUE INDEX wedding_cloud_files_storage_path_key ON public.wedding_cloud_files USING btree (storage_path)",
+        "CREATE INDEX wedding_cloud_files_project_created_idx ON public.wedding_cloud_files USING btree (wedding_project_id, created_at DESC)",
+        "CREATE INDEX wedding_cloud_files_owner_id_idx ON public.wedding_cloud_files USING btree (owner_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "wedding_cloud_files_owner_id_fkey",
+          "definition": "FOREIGN KEY (owner_id) REFERENCES auth.users(id)"
+        },
+        {
+          "name": "wedding_cloud_files_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "wedding_cloud_files_storage_path_key",
+          "definition": "UNIQUE (storage_path)"
+        },
+        {
+          "name": "wedding_cloud_files_wedding_project_id_fkey",
+          "definition": "FOREIGN KEY (wedding_project_id) REFERENCES wedding_projects(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "wedding_projects",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "customer_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": "'My Wedding'::text",
+          "not_null": true
+        },
+        {
+          "name": "event_date",
+          "type": "date",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "city",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "venue_location",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "guest_count",
+          "type": "integer",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "budget_min",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "budget_max",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "currency",
+          "type": "character(3)",
+          "default": "'INR'::bpchar",
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'planning'::text",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX wedding_projects_pkey ON public.wedding_projects USING btree (id)",
+        "CREATE INDEX idx_wedding_projects_customer ON public.wedding_projects USING btree (customer_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "wedding_projects_check",
+          "definition": "CHECK (budget_min IS NULL OR budget_max IS NULL OR budget_max >= budget_min)"
+        },
+        {
+          "name": "wedding_projects_customer_id_fkey",
+          "definition": "FOREIGN KEY (customer_id) REFERENCES auth.users(id) ON DELETE CASCADE"
+        },
+        {
+          "name": "wedding_projects_guest_count_check",
+          "definition": "CHECK (guest_count IS NULL OR guest_count >= 0)"
+        },
+        {
+          "name": "wedding_projects_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "wedding_projects_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['planning'::text, 'enquiry'::text, 'booked'::text, 'completed'::text, 'cancelled'::text]))"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "wedding_requirements",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "wedding_project_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "notes",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "budget_min",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "budget_max",
+          "type": "numeric(14,2)",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "preferred_city",
+          "type": "text",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX wedding_requirements_pkey ON public.wedding_requirements USING btree (id)",
+        "CREATE INDEX wedding_requirements_wedding_project_id_idx ON public.wedding_requirements USING btree (wedding_project_id)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "wedding_requirements_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "wedding_requirements_wedding_project_id_fkey",
+          "definition": "FOREIGN KEY (wedding_project_id) REFERENCES wedding_projects(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    },
+    {
+      "table": "wedding_tasks",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "not_null": true
+        },
+        {
+          "name": "wedding_project_id",
+          "type": "uuid",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "default": null,
+          "not_null": true
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "default": "'general'::text",
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'todo'::text",
+          "not_null": true
+        },
+        {
+          "name": "due_date",
+          "type": "date",
+          "default": null,
+          "not_null": false
+        },
+        {
+          "name": "created_by",
+          "type": "uuid",
+          "default": "auth.uid()",
+          "not_null": true
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        },
+        {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "not_null": true
+        }
+      ],
+      "indexes": [
+        "CREATE UNIQUE INDEX wedding_tasks_pkey ON public.wedding_tasks USING btree (id)",
+        "CREATE INDEX wedding_tasks_project_status_idx ON public.wedding_tasks USING btree (wedding_project_id, status)",
+        "CREATE INDEX wedding_tasks_created_by_idx ON public.wedding_tasks USING btree (created_by)"
+      ],
+      "force_rls": false,
+      "constraints": [
+        {
+          "name": "wedding_tasks_created_by_fkey",
+          "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+        },
+        {
+          "name": "wedding_tasks_pkey",
+          "definition": "PRIMARY KEY (id)"
+        },
+        {
+          "name": "wedding_tasks_status_check",
+          "definition": "CHECK (status = ANY (ARRAY['todo'::text, 'in_progress'::text, 'done'::text]))"
+        },
+        {
+          "name": "wedding_tasks_wedding_project_id_fkey",
+          "definition": "FOREIGN KEY (wedding_project_id) REFERENCES wedding_projects(id) ON DELETE CASCADE"
+        }
+      ],
+      "rls_enabled": true
+    }
+  ],
+  "policies": [
+    {
+      "name": "audit_org_admin_read",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "audit_logs",
+      "using": "((actor_user_id = ( SELECT auth.uid() AS uid)) OR ((organization_id IS NOT NULL) AND is_org_admin(organization_id)))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "booking_events_participant_read",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "booking_events",
+      "using": "(EXISTS ( SELECT 1\n   FROM bookings b\n  WHERE ((b.id = booking_events.booking_id) AND ((b.customer_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n           FROM (vendor_profiles v\n             JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n          WHERE ((v.id = b.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "bookings_customer_or_vendor_read",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "bookings",
+      "using": "((customer_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = bookings.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "enquiries_customer_insert",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "enquiries",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "((customer_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM wedding_projects w\n  WHERE ((w.id = enquiries.wedding_project_id) AND (w.customer_id = ( SELECT auth.uid() AS uid))))))"
+    },
+    {
+      "name": "enquiries_customer_read_insert",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "enquiries",
+      "using": "(customer_id = ( SELECT auth.uid() AS uid))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "matches_customer_or_vendor_read",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "enquiry_vendor_matches",
+      "using": "((EXISTS ( SELECT 1\n   FROM enquiries e\n  WHERE ((e.id = enquiry_vendor_matches.enquiry_id) AND (e.customer_id = ( SELECT auth.uid() AS uid))))) OR (EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = enquiry_vendor_matches.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "platform_admin_read_growth_events",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "growth_events",
+      "using": "is_org_admin(organization_id)",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "platform_admin_add_lead_activities",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "lead_activities",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "((actor_user_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM lead_inquiries l\n  WHERE ((l.id = lead_activities.lead_id) AND is_org_admin(l.organization_id)))))"
+    },
+    {
+      "name": "platform_admin_read_lead_activities",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "lead_activities",
+      "using": "(EXISTS ( SELECT 1\n   FROM lead_inquiries l\n  WHERE ((l.id = lead_activities.lead_id) AND is_org_admin(l.organization_id))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "platform_admin_read_leads",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "lead_inquiries",
+      "using": "is_org_admin(organization_id)",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "platform_admin_update_leads",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "lead_inquiries",
+      "using": "is_org_admin(organization_id)",
+      "command": "UPDATE",
+      "with_check": "is_org_admin(organization_id)"
+    },
+    {
+      "name": "lead_vendor_matches_read",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "lead_vendor_matches",
+      "using": "((EXISTS ( SELECT 1\n   FROM lead_inquiries l\n  WHERE ((l.id = lead_vendor_matches.lead_id) AND is_org_admin(l.organization_id)))) OR (EXISTS ( SELECT 1\n   FROM ((vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n     JOIN lead_inquiries l ON ((l.id = lead_vendor_matches.lead_id)))\n  WHERE ((v.id = lead_vendor_matches.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])) AND (l.consent_to_share = true)))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "members_delete_owner_admin",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "organization_members",
+      "using": "is_org_admin(organization_id)",
+      "command": "DELETE",
+      "with_check": null
+    },
+    {
+      "name": "members_insert_owner_admin",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "organization_members",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(is_org_admin(organization_id) OR ((user_id = ( SELECT auth.uid() AS uid)) AND (role = 'owner'::text) AND (EXISTS ( SELECT 1\n   FROM organizations o\n  WHERE ((o.id = organization_members.organization_id) AND (o.created_by = ( SELECT auth.uid() AS uid)))))))"
+    },
+    {
+      "name": "members_select_same_org",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "organization_members",
+      "using": "((user_id = ( SELECT auth.uid() AS uid)) OR is_org_member(organization_id))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "members_update_owner_admin",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "organization_members",
+      "using": "is_org_admin(organization_id)",
+      "command": "UPDATE",
+      "with_check": "is_org_admin(organization_id)"
+    },
+    {
+      "name": "organizations_insert_creator",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "organizations",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(created_by = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "name": "organizations_select_members",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "organizations",
+      "using": "((created_by = ( SELECT auth.uid() AS uid)) OR is_org_member(id))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "organizations_update_admin",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "organizations",
+      "using": "is_org_admin(id)",
+      "command": "UPDATE",
+      "with_check": "is_org_admin(id)"
+    },
+    {
+      "name": "payments_booking_participant_read",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "payment_records",
+      "using": "(EXISTS ( SELECT 1\n   FROM bookings b\n  WHERE ((b.id = payment_records.booking_id) AND ((b.customer_id = ( SELECT auth.uid() AS uid)) OR (EXISTS ( SELECT 1\n           FROM (vendor_profiles v\n             JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n          WHERE ((v.id = b.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "portfolio_member_delete",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "portfolio_assets",
+      "using": "(EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = portfolio_assets.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))",
+      "command": "DELETE",
+      "with_check": null
+    },
+    {
+      "name": "portfolio_member_insert",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "portfolio_assets",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = portfolio_assets.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))"
+    },
+    {
+      "name": "portfolio_member_update",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "portfolio_assets",
+      "using": "(EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = portfolio_assets.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))",
+      "command": "UPDATE",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = portfolio_assets.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))"
+    },
+    {
+      "name": "portfolio_read",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "portfolio_assets",
+      "using": "(((is_public = true) AND (EXISTS ( SELECT 1\n   FROM vendor_profiles v\n  WHERE ((v.id = portfolio_assets.vendor_id) AND (v.is_published = true) AND (v.verification_status = 'verified'::text))))) OR ((auth.uid() IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = portfolio_assets.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "Users view own profile",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "profiles",
+      "using": "(id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "profiles_insert_self",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "profiles",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))"
+    },
+    {
+      "name": "profiles_update_self",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "profiles",
+      "using": "(id = ( SELECT auth.uid() AS uid))",
+      "command": "UPDATE",
+      "with_check": "(id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "name": "quotes_customer_or_vendor_read",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "quotes",
+      "using": "((EXISTS ( SELECT 1\n   FROM enquiries e\n  WHERE ((e.id = quotes.enquiry_id) AND (e.customer_id = ( SELECT auth.uid() AS uid))))) OR (EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = quotes.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "quotes_vendor_insert",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "quotes",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "((EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = quotes.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid))))) AND (EXISTS ( SELECT 1\n   FROM enquiry_vendor_matches em\n  WHERE ((em.enquiry_id = quotes.enquiry_id) AND (em.vendor_id = quotes.vendor_id)))))"
+    },
+    {
+      "name": "referrals_participant_read",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "referrals",
+      "using": "((referrer_user_id = ( SELECT auth.uid() AS uid)) OR (referred_user_id = ( SELECT auth.uid() AS uid)))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "referrals_self_insert",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "referrals",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(referrer_user_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "name": "Anyone can view active plans",
+      "roles": [
+        "public"
+      ],
+      "table": "subscription_plans",
+      "using": "(is_active = true)",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "Users view own subscription",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "subscriptions",
+      "using": "(user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "Vendor views own application",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "vendor_applications",
+      "using": "(user_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "vendor_applications_insert_own",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "vendor_applications",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(( SELECT auth.uid() AS uid) = user_id)"
+    },
+    {
+      "name": "vendor_profiles_member_update",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "vendor_profiles",
+      "using": "(EXISTS ( SELECT 1\n   FROM organization_members m\n  WHERE ((m.organization_id = vendor_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))",
+      "command": "UPDATE",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM organization_members m\n  WHERE ((m.organization_id = vendor_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))"
+    },
+    {
+      "name": "vendor_profiles_read",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "vendor_profiles",
+      "using": "(((is_published = true) AND (verification_status = 'verified'::text)) OR ((auth.uid() IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM organization_members m\n  WHERE ((m.organization_id = vendor_profiles.organization_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "vendor_services_member_delete",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "vendor_services",
+      "using": "(EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = vendor_services.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))",
+      "command": "DELETE",
+      "with_check": null
+    },
+    {
+      "name": "vendor_services_member_insert",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "vendor_services",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = vendor_services.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))"
+    },
+    {
+      "name": "vendor_services_member_update",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "vendor_services",
+      "using": "(EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = vendor_services.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))",
+      "command": "UPDATE",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = vendor_services.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)) AND (m.role = ANY (ARRAY['owner'::text, 'admin'::text, 'manager'::text])))))"
+    },
+    {
+      "name": "vendor_services_read",
+      "roles": [
+        "anon",
+        "authenticated"
+      ],
+      "table": "vendor_services",
+      "using": "(((is_active = true) AND (EXISTS ( SELECT 1\n   FROM vendor_profiles v\n  WHERE ((v.id = vendor_services.vendor_id) AND (v.is_published = true) AND (v.verification_status = 'verified'::text))))) OR ((auth.uid() IS NOT NULL) AND (EXISTS ( SELECT 1\n   FROM (vendor_profiles v\n     JOIN organization_members m ON ((m.organization_id = v.organization_id)))\n  WHERE ((v.id = vendor_services.vendor_id) AND (m.user_id = ( SELECT auth.uid() AS uid)))))))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "Customer creates own booking",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "wedding_bookings",
+      "using": null,
+      "command": "INSERT",
+      "with_check": "(customer_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))"
+    },
+    {
+      "name": "Customer views own bookings",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "wedding_bookings",
+      "using": "(customer_id = ( SELECT ( SELECT auth.uid() AS uid) AS uid))",
+      "command": "SELECT",
+      "with_check": null
+    },
+    {
+      "name": "wedding_cloud_files_owner_all",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "wedding_cloud_files",
+      "using": "((owner_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM wedding_projects w\n  WHERE ((w.id = wedding_cloud_files.wedding_project_id) AND (w.customer_id = ( SELECT auth.uid() AS uid))))))",
+      "command": "ALL",
+      "with_check": "((owner_id = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1\n   FROM wedding_projects w\n  WHERE ((w.id = wedding_cloud_files.wedding_project_id) AND (w.customer_id = ( SELECT auth.uid() AS uid))))))"
+    },
+    {
+      "name": "weddings_owner_all",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "wedding_projects",
+      "using": "(customer_id = ( SELECT auth.uid() AS uid))",
+      "command": "ALL",
+      "with_check": "(customer_id = ( SELECT auth.uid() AS uid))"
+    },
+    {
+      "name": "requirements_owner_all",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "wedding_requirements",
+      "using": "(EXISTS ( SELECT 1\n   FROM wedding_projects w\n  WHERE ((w.id = wedding_requirements.wedding_project_id) AND (w.customer_id = ( SELECT auth.uid() AS uid)))))",
+      "command": "ALL",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM wedding_projects w\n  WHERE ((w.id = wedding_requirements.wedding_project_id) AND (w.customer_id = ( SELECT auth.uid() AS uid)))))"
+    },
+    {
+      "name": "wedding_tasks_owner_all",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "wedding_tasks",
+      "using": "(EXISTS ( SELECT 1\n   FROM wedding_projects w\n  WHERE ((w.id = wedding_tasks.wedding_project_id) AND (w.customer_id = ( SELECT auth.uid() AS uid)))))",
+      "command": "ALL",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM wedding_projects w\n  WHERE ((w.id = wedding_tasks.wedding_project_id) AND (w.customer_id = ( SELECT auth.uid() AS uid)))))"
+    }
+  ],
+  "extensions": [
+    {
+      "name": "pg_cron",
+      "version": "1.6.4"
+    },
+    {
+      "name": "pg_net",
+      "version": "0.20.4"
+    },
+    {
+      "name": "pg_stat_statements",
+      "version": "1.11"
+    },
+    {
+      "name": "pgcrypto",
+      "version": "1.3"
+    },
+    {
+      "name": "plpgsql",
+      "version": "1.0"
+    },
+    {
+      "name": "supabase_vault",
+      "version": "0.3.2"
+    },
+    {
+      "name": "uuid-ossp",
+      "version": "1.1"
+    }
+  ],
+  "generated_at": "2026-12-20T21:54:09.36258+00:00",
+  "snapshot_type": "structure_only_no_customer_data",
+  "server_version": "17.12"
+}
