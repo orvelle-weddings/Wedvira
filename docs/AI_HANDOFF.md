@@ -170,3 +170,10 @@ At the end:
 - Commits: `c50a542`, `e0dd6a7`, `ea6f7d2`, `e4232db`.
 - GitHub Actions lookup for push event on `e4232db6615564d4bfd71388736fec6cc23db207` returned no workflow runs at check time; CI is therefore not verified.
 - No live Supabase deployment was performed. Next step is to determine why the push workflow did not appear, then run the Deno tests and inspect downstream vendor-facing lead reads before any production release.
+
+
+## 2026-12-21 CI failure found and corrected
+- GitHub Actions run `50678622782` for commit `3f07d4ef0155c387533f5f3ee854d05bafeb14a6` did start; the earlier lookup was made before the run appeared.
+- Deno consent tests failed at type-check because the test file lacked Deno namespace types (`Cannot find name 'Deno'`). The failure was in test typing, not an assertion failure.
+- Added `/// <reference lib="deno.ns" />` to `consent_test.ts` in commit `a96481d2a0f7678fec340158a36741eb463b2b21`.
+- Follow-up push run for the fix was not yet visible at the time of this note; rerun verification is pending. No test pass is claimed.
