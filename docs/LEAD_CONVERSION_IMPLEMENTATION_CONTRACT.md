@@ -55,3 +55,31 @@ A conversion is an irreversible disclosure event once vendors have viewed data. 
 - `enquiry_vendor_matches` has a unique (enquiry_id, vendor_id) constraint.
 - Public CRM and authenticated customer booking pipelines remain separate.
 - No production data or schema was changed while preparing this contract.
+
+
+## Verified live-schema mapping (2026-12-21)
+The live database schema and current Edge Function source were inspected before writing any conversion SQL.
+
+### Existing target columns
+- `wedding_projects`: required `customer_id`; available `title`, `event_date`, `city`, `guest_count`, `budget_min`, `budget_max`, `currency`, `status`. There is no service-category column.
+- `enquiries`: required `wedding_project_id` and `customer_id`; available `subject`, `message`, `status`, `source`. There is no service-category or lead-origin column.
+- `enquiry_vendor_matches`: required `enquiry_id`, `vendor_id`; unique constraint on the pair; status defaults to `invited`.
+- `vendor_profiles`: required `organization_id`, `display_name`, `slug`, `primary_category`; eligibility columns include `categories`, `verification_status`, `is_published`.
+- `vendor_services`: `vendor_id`, `category`, `is_active` support service matching.
+- `lead_inquiries`: has `email`, `city`, `event_date`, `guest_count`, `budget_min/max`, `categories[]`, `message`, `country_code`, `currency_code`, `consent_to_share`, `consent_to_contact`, `status`, and `organization_id`.
+
+### Existing flow implications
+- The live `customer-wedding` function inserts one `wedding_projects` row, one `enquiries` row, eligible vendor matches, and a separate `wedding_bookings` row. Its current flow is a sequence of service-role REST writes with compensating deletes, not one database transaction.
+- The vendor quote inbox reads `enquiries` joined to `wedding_projects`, and quote submission requires a matching `enquiry_vendor_matches` row. Therefore conversion must create the actual `enquiries` + `enquiry_vendor_matches` records to enter the existing quote pipeline.
+- Category must be preserved in a defined structured field or mapping. The current `enquiries` schema has no category column; do not silently put a multi-category lead into an arbitrary single category. A migration is needed to preserve categories structurally (or a documented, lossless mapping).
+- Vendor matching must mirror verified/published/active checks and active `vendor_services` categories. Location matching should use the organization service city/areas, as in the existing customer flow.
+- Existing unique constraint `(enquiry_id, vendor_id)` protects duplicate vendor-match pairs, but does not by itself prevent duplicate lead conversions. A unique lead conversion link/idempotency constraint is still required.
+
+### Identity and data-integrity checks still required
+- The live lead table stores an email string, while customer identity is in `auth.users`. Before finalizing verified-email matching, inspect the actual Auth user email confirmation field and ensure the Edge Function uses the authenticated account's server-verified identity, not request-body claims.
+- Current target project currency is a fixed three-character field defaulting to INR; lead `currency_code` is text. Until a complete multi-currency quote path is implemented, reject non-INR conversion.
+- Preserve all lead categories. If a lead has multiple categories, create an explicit category-aware enquiry/match model or separate enquiries transactionally; do not collapse categories into one.
+- Do not create `wedding_bookings` automatically unless the product explicitly requires a second planning record. The vendor quote workflow uses `enquiries`; the separate booking table is not its quote inbox.
+- Do not copy lead phone/email/message to vendors unless the current consent and vendor authorization rules permit the exact fields. The conversion response should return identifiers/counts, not PII.
+
+No database objects or production functions were changed during this schema review.
