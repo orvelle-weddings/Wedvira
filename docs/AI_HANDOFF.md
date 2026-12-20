@@ -241,3 +241,13 @@ At the end:
 - Commit: `ab68bf6eaf858a62e540cb8e86959eb472b75cc2`.
 - GitHub Actions run `50679633621` (run 58) was reported as pending at last check; job details were not yet available. Do not claim this commit passed CI until a completed successful run is observed.
 - The CRM page and source snapshot are on `build/wedvira-platform-foundation`; they are not confirmed deployed to the public website. Live Supabase `admin-leads` remains v10; the repository snapshot has not been deployed.
+
+
+## 2026-12-21 Public CRM to customer booking bridge — read-only design audit
+- Re-opened live `customer-wedding` Edge Function v12 and inspected live PostgreSQL function metadata, table columns and constraints. No production writes were made.
+- Confirmed `customer-wedding` is an authenticated customer self-service flow. It creates a `wedding_projects` row, then an `enquiries` row, ranks published/verified vendors by category and city, creates `enquiry_vendor_matches`, and creates a separate `wedding_bookings` planning record.
+- This flow is not a safe direct conversion target for an assisted public CRM lead: it requires a customer auth user ID and validates INR budget/category inputs, while public `lead_inquiries` supports international country/currency values and may be unclaimed by a customer account.
+- Live schema confirms `lead_inquiries.consent_to_share` is NOT NULL with default false. `enquiry_vendor_matches` has a unique (enquiry_id, vendor_id) constraint. The customer quote workflow expects an `enquiries` parent and assigned `enquiry_vendor_matches` rows. The current `lead_inquiries` schema has no visible customer_id, converted_enquiry_id, or conversion idempotency key column.
+- Therefore, do not implement a frontend-only conversion or copy the lead into `customer-wedding`. A safe bridge needs an explicit customer identity/claim strategy, country/currency mapping, atomic transaction/RPC, idempotency, consent re-check inside the transaction, authorized vendor selection, and an audit link from the original lead to the created project/enquiry. Consent withdrawal must block new handoff and revoke any still-active public lead matches.
+- Recommended next engineering unit: draft and review a database migration + transaction RPC contract (without applying it) that adds a durable conversion link/status and performs the consent check, customer ownership binding, project/enquiry/match creation and audit record atomically. Then add integration tests against a disposable Supabase environment before any production rollout.
+- Live `customer-wedding` v12 and production schema were inspected read-only. No migrations, policies, data, functions, secrets or production settings were changed.
