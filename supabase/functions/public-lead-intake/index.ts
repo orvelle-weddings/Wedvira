@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { shouldRunVendorMatching } from "./consent.ts";
 const allowedOrigins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-3kivwoe5q-jivman09-6872.vercel.app","https://wedvira-manpdwwbv-jivman09-6872.vercel.app","https://wedvira-b2oriarhp-jivman09-6872.vercel.app","https://wedvira-new.vercel.app","https://wedvira-new-jivman09-6872.vercel.app","https://wedvira-l1ospf7pa-jivman09-6872.vercel.app","https://wedvira-g4j046pnl-jivman09-6872.vercel.app"]);
 const reply=(body:unknown,status:number,headers:Record<string,string>)=>new Response(JSON.stringify(body),{status,headers});
 Deno.serve(async(req:Request)=>{
@@ -57,7 +58,7 @@ Deno.serve(async(req:Request)=>{
   // This stores internal matches only; it does not disclose customer details or contact vendors.
   let matched_count=0,matching_pending=false;
   // Never query or create vendor matches unless the customer explicitly opted in.
-  if(consent_to_share) try{
+  if(shouldRunVendorMatching(consent_to_share)) try{
    const{data:vendors,error:vendorError}=await supabase.from("vendor_profiles")
     .select("id,display_name,primary_category,categories,starting_price,currency,organizations!inner(service_city,service_areas,status),vendor_services(id,category,price_from,currency,is_active)")
     .eq("is_published",true).eq("verification_status","verified").eq("organizations.status","active");
