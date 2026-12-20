@@ -77,11 +77,12 @@ export default function MyWeddings() {
       budget_max: budget ? Number(budget) : null, status: "planning",
     } as never).select("*").single();
     if (e1 || !data) { setError(e1?.message || "Could not create your wedding."); setLoading(false); return; }
+    const createdProject = data as unknown as Project;
     const rows = starterTasks.map(([taskTitle, category]) => ({
-      wedding_project_id: data.id, title: taskTitle, category, created_by: userId, status: "todo",
+      wedding_project_id: createdProject.id, title: taskTitle, category, created_by: userId, status: "todo",
     }));
     const { error: taskError } = await db.from("wedding_tasks").insert(rows as never);
-    const project = data as Project;
+    const project = createdProject;
     setProjects(current => [project, ...current]);
     setSelected(project.id);
     setShowCreate(false);
