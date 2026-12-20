@@ -49,3 +49,24 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
         run: npm run build
+
+      - name: Build portable Docker image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key \
+            -t wedvira-portable:ci .
+
+      - name: Smoke test portable Docker runtime
+        run: |
+          docker run --detach --name wedvira-portable-ci -p 3000:3000 wedvira-portable:ci
+          trap 'docker rm -f wedvira-portable-ci >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              echo "Portable container returned HTTP 200."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs wedvira-portable-ci
+          exit 1
