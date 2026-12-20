@@ -1,0 +1,86 @@
+# WEDVIRA Architecture Decision: Portability and Vendor Independence
+
+Status: Accepted baseline
+Owner: WEDVIRA
+Date: 2026-12-21
+
+## Non-negotiable principle
+
+WEDVIRA must own its source code, customer/vendor data, business rules, identifiers, domain, and operational documentation. No external SaaS may become the only place where critical business data or workflows exist.
+
+Absolute zero-dependency operation is not realistic for a public internet product. The engineering requirement is **replaceable dependencies, portable data, and tested recovery**, not pretending infrastructure providers do not exist.
+
+## System-of-record boundaries
+
+- Git repository: canonical source code and versioned infrastructure/configuration. Keep an independent mirror/export outside the primary Git host.
+- PostgreSQL: canonical business records. Use standard PostgreSQL schemas, SQL migrations, constraints, and documented backup/restore procedures.
+- Object storage: canonical file bytes in an S3-compatible interface; maintain metadata and checksums in PostgreSQL. Avoid provider-specific URL formats in business records.
+- Domain and DNS: register the domain in an account controlled by WEDVIRA, enable registrar lock and MFA, and retain DNS zone exports.
+- Business logic: implement in WEDVIRA-owned application/API code. Do not make Zapier/n8n/Make workflows, CRM automations, or vendor-specific no-code flows the only implementation of critical rules.
+
+## Current provider choices and exit strategy
+
+| Area | Current choice | Portability rule / exit plan |
+|---|---|---|
+| Web hosting | Vercel | Keep the app standard Next.js/Node-compatible. Avoid Vercel-only runtime features for core business logic. Keep deployment scripts and environment-variable inventory in Git. Maintain a documented alternate Node/container deployment target. |
+| Database and API | Supabase (Postgres + Edge Functions + Auth) | Postgres is the system of record. Keep schema in SQL migrations. Keep Edge Functions portable Deno/HTTP handlers. Maintain scheduled encrypted logical backups and a tested restore to a clean PostgreSQL instance. Abstract Auth behind app-owned session/user interfaces; keep user identity mapping in our database. |
+| Source control | GitHub | GitHub is a host, not the only copy. Keep local/independent Git mirror and periodic repository archive. |
+| Lead providers | LeadSetu, NeoDove | Direct HTTPS webhooks into WEDVIRA-owned API. Normalize provider payloads in adapters. Store provider event ID and original safe metadata; never store secrets in Git. Manual CSV import remains a fallback. |
+| Payments | Payment gateway(s), currently Razorpay integration planned/implemented | Use a provider adapter and WEDVIRA payment ledger. Store our own order/payment IDs, gateway references, status history, and signed webhook audit. Never treat gateway dashboard as the only transaction record. Keep manual reconciliation/export. Gateway switching still requires customer re-authorization/token migration where legally/provider-permitted. |
+| Messaging | WhatsApp Business / Meta (planned) | Messaging is an external channel, not the source of truth. Store templates, consent, message intents and delivery states in WEDVIRA. Keep email/SMS/in-app/manual follow-up fallbacks. WhatsApp policy, template approval and account access remain external dependencies. |
+| Maps/geocoding | External map provider when enabled | Store canonical addresses and coordinates, not only provider place IDs. Provide manual location entry and a provider adapter. |
+| AI/model APIs | Optional | AI must never own booking, pricing, payment, consent, or vendor eligibility decisions. Keep deterministic rules and manual workflows available if model APIs fail or prices change. |
+| Email/SMS/OTP | Provider adapter | Keep delivery events and user contact data in WEDVIRA. Support provider replacement; login and critical notifications need a documented recovery route. |
+
+## Required engineering controls
+
+1. **Portable database**
+   - Every schema change is a reviewed SQL migration committed to Git.
+   - Avoid proprietary database features unless wrapped and documented.
+   - Use stable WEDVIRA-generated IDs; do not use external provider IDs as primary keys.
+   - Keep RLS and authorization rules documented and tested.
+
+2. **Backups and disaster recovery**
+   - Automated encrypted database backups on a schedule.
+   - Independent copy outside the primary database provider/account.
+   - Object storage backup with checksums and a restore manifest.
+   - Define recovery point objective (RPO) and recovery time objective (RTO) before public scale.
+   - Perform a restore drill at least quarterly; a backup that has never been restored is unproven.
+   - Never export secrets into source control or plain-text backup bundles.
+
+3. **Provider adapters**
+   - One internal interface per external capability: lead source, payment, messaging, maps, storage, email.
+   - Provider-specific payloads and signature checks live only in adapters.
+   - Normalize into WEDVIRA-owned event and domain models.
+   - Add idempotency keys, retries with bounded backoff, dead-letter visibility, and replay tooling.
+
+4. **Operational continuity**
+   - Keep a manual admin route for lead entry, booking updates, payment reconciliation, and customer communication.
+   - Maintain a runbook for domain, DNS, hosting, database restore, credential rotation, and provider outage.
+   - MFA and at least two trusted account administrators for critical infrastructure accounts.
+   - Keep environment variable names and ownership documented; secret values live only in a secret manager.
+
+5. **Avoid premature self-hosting**
+   - Do not move production from managed Supabase/Vercel just to claim independence.
+   - First make the app portable, add independent backups, and prove restore/deploy to an alternate environment.
+   - Self-host only when scale, cost, compliance, or operational capability justifies the on-call burden.
+
+## Current known risks / next actions
+
+- LeadSetu and NeoDove are configured in the WEDVIRA integration registry, but neither has delivered a successful real test event yet. Do not mark integrations production-verified until real events and duplicate replay tests pass.
+- LeadSetu direct HMAC verification has been added to the WEDVIRA webhook. The matching shared signing secret must be configured in Supabase Edge Function secrets before provider tests.
+- NeoDove direct webhook should send the WEDVIRA integration key in the configured custom header. Verify actual account supports and sends the header.
+- Vercel Hobby deployment quota previously blocked production deployment. Keep deployment provider replaceable; do not create another account/project to evade quotas.
+- The current Supabase project is the live database. Establish an independent backup and perform a restore drill before major customer acquisition.
+- Audit every existing Supabase Edge Function for portable dependencies and every schema migration for source-control parity.
+
+## Definition of done for vendor independence
+
+WEDVIRA is not considered portable until a team member can:
+1. Clone the source from the independent Git mirror.
+2. Provision a clean compatible runtime and PostgreSQL database.
+3. Apply all committed migrations and seed required non-secret configuration.
+4. Restore a verified encrypted backup and object assets.
+5. Deploy the application and API without relying on provider-specific business workflows.
+6. Run smoke tests for login, lead intake, vendor discovery, booking, payments (sandbox), notifications, and admin operations.
+7. Switch at least one provider adapter in a staging environment without changing core business tables or business rules.
