@@ -1,1 +1,25 @@
-{"name":"WEDVIRA — Wedding Planning","short_name":"WEDVIRA","description":"Discover wedding vendors and plan your wedding in one place.","start_url":"/","display":"standalone","background_color":"#f6f4ef","theme_color":"#101b31","icons":[]}
+{
+  "name": "WEDVIRA — Wedding Planning",
+  "short_name": "WEDVIRA",
+  "description": "Discover trusted wedding vendors and plan your wedding in one place.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f4ef",
+  "theme_color": "#101b31",
+  "icons": [
+    {
+      "src": "/icons/wedvira-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/wedvira-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
