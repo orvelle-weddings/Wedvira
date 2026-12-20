@@ -151,3 +151,12 @@ At the end:
 - Commit: `ba4a75b8486f6c9777c46e78729a1a9ff08d740f`.
 - Deployment status: NOT deployed. Supabase deploy replaces the live Edge Function immediately; this requires explicit production deployment approval. The frontend commit is also not live until the website is deployed.
 - CI workflow run lookup for the frontend commit returned no push runs. No successful build is claimed. Next verification: run CI/build, add tests for consent false/true, then deploy Edge Function and website only after approval and verify with synthetic test records.
+
+
+## 2026-12-21 consent revocation hardening
+- Extended `supabase/functions/match-wedding-lead/index.ts`: when a lead's `consent_to_share` is not exactly true, the function now deletes any existing `lead_vendor_matches` for that lead before returning zero matches and `requires_consent:true`.
+- This handles both initial no-consent and later consent withdrawal; vendor RLS already checks consent, and the matching function now also removes stale assignments.
+- Commit: `a56a74b505e75f086fd3766e847a6f10f78a27ba`.
+- Still repository-only; no live Edge Function deployment and no production lead records were modified.
+- CI remains unverified. Existing CI workflow checks TypeScript and Next build only; no automated Deno Edge Function tests currently configured.
+- Next: add Deno tests for no-consent, revoked consent, consented matching, unauthorized role, and cross-organization lead IDs; then verify GitHub CI. Live deployment requires explicit approval.
