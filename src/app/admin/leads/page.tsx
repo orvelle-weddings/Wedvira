@@ -1,0 +1,111 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { getSupabase } from "@/lib/supabase";
+import { ArrowLeft, RefreshCw, ShieldCheck, ShieldAlert, Search } from "lucide-react";
+
+type Lead = {
+  id: string;
+  full_name: string;
+  phone: string | null;
+  email: string | null;
+  city: string | null;
+  event_date: string | null;
+  guest_count: number | null;
+  budget_min: number | null;
+  budget_max: number | null;
+  categories: string[];
+  message: string | null;
+  source: string;
+  consent_to_share: boolean;
+  status: string;
+  assigned_to: string | null;
+  follow_up_at: string | null;
+  internal_notes: string | null;
+  created_at: string;
+};
+
+const money = (value: number | null) => value == null ? "Not provided" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
+const date = (value: string | null) => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
+
+export default function AdminLeadsPage() {
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [status, setStatus] = useState("all");
+  const [search, setSearch] = useState("");
+  const [notice, setNotice] = useState("Loading secure CRM…");
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setNotice("");
+    const db = getSupabase();
+    if (!db) { setNotice("WEDVIRA connection is unavailable. Check configuration."); setLoading(false); return; }
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (authError || !user) { window.location.href = "/login?next=/admin/leads"; return; }
+    const { data, error } = await db.functions.invoke("admin-leads", { method: "GET" });
+    if (error) {
+      setNotice(error.message || "Unable to load CRM. Your account may not have admin access.");
+      setLoading(false);
+      return;
+    }
+    if (!data?.ok) {
+      setNotice(data?.error || "Unable to load CRM.");
+      setLoading(false);
+      return;
+    }
+    setLeads(Array.isArray(data.leads) ? data.leads : []);
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const visible = leads.filter((lead) => {
+    const matchesStatus = status === "all" || lead.status === status;
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q || [lead.full_name, lead.email, lead.phone, lead.city, ...(lead.categories || [])].some((v) => String(v || "").toLowerCase().includes(q));
+    return matchesStatus && matchesSearch;
+  });
+
+  return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
+    <div style={{ maxWidth: 1120, margin: "0 auto" }}>
+      <a href="/" style={{ display: "inline-flex", gap: 8, alignItems: "center", color: "#526078", textDecoration: "none", marginBottom: 22 }}><ArrowLeft size={16}/> WEDVIRA home</a>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
+        <div><div style={{ color: "#8b7046", letterSpacing: 2, fontSize: 11, fontWeight: 700 }}>PRIVATE WORKSPACE</div><h1 style={{ fontSize: 32, margin: "7px 0 4px" }}>Enquiry CRM</h1><p style={{ color: "#69758a", margin: 0 }}>Review incoming leads and verify vendor-sharing consent before any handoff.</p></div>
+        <button onClick={() => void load()} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #d8dde5", background: "white", borderRadius: 10, padding: "11px 14px", color: "#25334a", cursor: "pointer" }}><RefreshCw size={15}/> Refresh</button>
+      </header>
+
+      <section style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 16, padding: 16, marginBottom: 16 }}>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 240px", border: "1px solid #dce1e8", borderRadius: 9, padding: "10px 12px" }}><Search size={16}/><input aria-label="Search leads" placeholder="Search name, phone, email or city" value={search} onChange={e => setSearch(e.target.value)} style={{ border: 0, outline: 0, width: "100%", fontSize: 14 }}/></label>
+          <select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px", background: "white", color: "#25334a" }}>
+            <option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="closed">Closed</option><option value="spam">Spam</option>
+          </select>
+        </div>
+        <div style={{ marginTop: 13, color: "#68758a", fontSize: 13 }}>{loading ? "Loading…" : `${visible.length} of ${leads.length} enquiries`}</div>
+      </section>
+
+      {notice && <div role="status" style={{ background: "#fff8e8", color: "#76551b", border: "1px solid #f0dfb8", padding: 14, borderRadius: 12, marginBottom: 16 }}>{notice}</div>}
+      {!loading && !notice && visible.length === 0 && <div style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 14, padding: 28, color: "#69758a", textAlign: "center" }}>No enquiries match this view.</div>}
+
+      <div style={{ display: "grid", gap: 13 }}>
+        {visible.map(lead => <article key={lead.id} style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 15, padding: 18 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+            <div><h2 style={{ margin: 0, fontSize: 19 }}>{lead.full_name || "Unnamed enquiry"}</h2><p style={{ margin: "5px 0", color: "#657187", fontSize: 13 }}>{[lead.city, date(lead.event_date), lead.source].filter(Boolean).join(" · ")}</p></div>
+            <span style={{ fontSize: 12, borderRadius: 20, padding: "5px 10px", background: "#eef1f5", color: "#46536a", textTransform: "capitalize" }}>{lead.status}</span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginTop: 14, fontSize: 13 }}>
+            <div><b>Phone</b><div>{lead.phone || "Not provided"}</div></div><div><b>Email</b><div>{lead.email || "Not provided"}</div></div><div><b>Guest count</b><div>{lead.guest_count ?? "Not provided"}</div></div><div><b>Budget</b><div>{money(lead.budget_min)} – {money(lead.budget_max)}</div></div>
+          </div>
+          <div style={{ marginTop: 13, display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap", padding: "10px 12px", borderRadius: 10, background: lead.consent_to_share === true ? "#edf7f0" : "#fff3ed", color: lead.consent_to_share === true ? "#24633b" : "#8b4429", fontSize: 13, fontWeight: 650 }}>
+            {lead.consent_to_share === true ? <ShieldCheck size={17}/> : <ShieldAlert size={17}/>}
+            {lead.consent_to_share === true ? "Vendor-sharing consent given" : "No vendor-sharing consent — do not share with vendors"}
+          </div>
+          {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.join(", ")}</p>}
+          {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
+          <p style={{ fontSize: 11, color: "#8a94a5", margin: "12px 0 0" }}>Received {date(lead.created_at)} · Lead ID {lead.id}</p>
+        </article>)}
+      </div>
+      <footer style={{ marginTop: 24, display: "flex", alignItems: "center", gap: 8, color: "#7b8798", fontSize: 12 }}><ShieldCheck size={15}/> Internal access only. Consent is displayed for review; this screen does not initiate vendor sharing.</footer>
+    </div>
+  </main>;
+}
