@@ -225,3 +225,11 @@ At the end:
 - This change is repository-only. It has not been deployed to Supabase; live `admin-leads` remains v10 and unchanged.
 - No admin CRM frontend route/component exists in the current repository tree. Therefore the consent field is not yet visibly rendered in an admin UI, and no vendor conversion/handoff action has been added.
 - Next required work: establish the admin CRM UI surface (or locate its actual external repository if separate), render consent as an explicit Yes/No status, then implement a server-side conversion operation that re-reads and requires `consent_to_share = true`, creates customer-owned project/enquiry and authorized matches atomically/idempotently, and records audit events. Do not expose phone/email to vendors before that gate.
+
+
+## 2026-12-21 Admin CRM consent review UI
+- Added `src/app/admin/leads/page.tsx` as an authenticated client-side CRM review screen. It verifies an active Supabase session, calls the `admin-leads` Edge Function, and relies on that function's server-side WEDVIRA owner/admin/manager membership check for authorization.
+- UI displays lead contact and enquiry details to authorized internal users and makes vendor-sharing consent explicit: affirmative consent versus "do not share" state. Includes status filter, search and refresh.
+- The page is review-only: it does not create vendor matches, convert leads, or send lead details to vendors.
+- Depends on the repository source snapshot `supabase/functions/admin-leads/index.ts` that adds `consent_to_share` to GET/PATCH response projections.
+- Both source additions are repository-only. Live Supabase `admin-leads` v10 has not been deployed/changed. CI status for this commit must be checked before treating the change as validated.
