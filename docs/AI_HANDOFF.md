@@ -8,13 +8,13 @@ Read docs/WEDVIRA_MASTER_ROADMAP.md first. Do not change the zero-budget-first, 
 ## Repository baseline
 - Repository: orvelle-weddings/Wedvira
 - Active implementation branch: build/wedvira-platform-foundation
-- Latest branch head checked 2026-12-21: 8d861f7f0325b662c17e6a215f22d65825aa6879.
+- Latest branch head before this audit note: 8d861f7f0325b662c17e6a215f22d65825aa6879.
 - Do not assume main contains the current implementation.
 - Stack observed: Next.js 15.5.9, React 19.1, TypeScript 5.8, Supabase SSR/client libraries.
 - Existing App Router areas observed: public home, vendors, enquiry, login, auth callback, vendor join/onboarding, my-weddings, AI commander, privacy and terms.
-- Existing API route tree observed: src/app/api/ai-commander only. This does not prove that other business workflows are absent; Supabase Edge Functions may implement them.
-- Existing Supabase project and edge functions are documented in private operational context; never place secrets, API keys, access tokens or personal data in this file.
+- Existing API route tree observed: src/app/api/ai-commander only. This does not prove other business workflows are absent; Supabase Edge Functions implement several backend workflows.
 - PWA assets observed: public/manifest.webmanifest, public/sw.js, public/offline.html, public/icons and src/components/InstallPrompt.tsx.
+- Supabase project ID: jijqvteqnjozjdfrzynr (ap-south-1). Never put secrets, API keys, access tokens or personal data in this file.
 - Recent SEO commits known:
   - e35ea0188dee79d22148fc375808dd76a6a42170 (layout metadata)
   - 53ca3b62fd637ef94380cfb5e49f67964a4701d9 (robots)
@@ -25,13 +25,37 @@ Read docs/WEDVIRA_MASTER_ROADMAP.md first. Do not change the zero-budget-first, 
 - Production deployment must not be claimed unless verified. Previous Vercel free-plan quota failure was observed; evaluate compliant free commercial hosting options before migration. Do not disable SSO/protection or change production settings without approval.
 
 ## 2026-12-21 audit snapshot
+### GitHub/code audit
 - Read the active branch package.json, README, master roadmap, this handoff, Next config, App Router directory, API directory, lib directory, PWA files and CI workflow.
-- Confirmed the branch head is 8d861f7f0325b662c17e6a215f22d65825aa6879; the latest commit only updates governance documentation.
-- Confirmed the codebase is an existing Next.js + Supabase + PWA application; do not rebuild it.
-- Confirmed the app has customer/vendor-facing route areas and one visible Next.js API route area (AI commander). Verify Supabase Edge Functions and database behaviour separately before drawing conclusions about end-to-end workflows.
-- No application code, database, deployment settings or secrets were changed in this audit.
-- Live route behaviour, authentication, lead ingestion, quote/booking transitions, RLS policies, current CI run, production URL and deployment status remain unverified in this audit.
-- Immediate next technical task: inspect the actual page and API implementations plus Supabase schema/RLS/Edge Functions, then run available CI/build checks and test one complete enquiry-to-vendor-response flow with non-sensitive test data. Record each result and blocker with evidence before making changes.
+- Confirmed the branch head was 8d861f7f0325b662c17e6a215f22d65825aa6879; that commit only updates governance documentation.
+- Confirmed the existing Next.js + Supabase + PWA application should be reused, not rebuilt.
+- Confirmed customer/vendor route areas and an AI commander API route. Live route behaviour and the full page/API source review remain pending.
+- Added an audit note to this handoff in commit b5cf581f147d3a87bf5bf274cb3e48cd85b7e2ca. No application code, database schema, deployment settings or secrets were changed.
+
+### Supabase live inventory (read-only)
+- Project was reachable and healthy during the audit.
+- Supabase returned 21 active Edge Functions, including public-lead-intake, lead-source-webhook, vendor-apply, vendor-portal, match-wedding-lead, customer-wedding, customer-quotes, vendor-submit-quote, customer-accept-quote, vendor-respond-booking, advance-booking-status, notification-worker, admin-leads, admin-dashboard, admin-vendor-applications, admin-vendor-publish, razorpay-create-order and razorpay-webhook.
+- Database migration inventory returned 40 registered migrations through 2026-12-20.
+- Aggregate live table counts: lead_inquiries=4, lead_source_integrations=2, lead_source_events=0, vendor_profiles=1, quotes=0, bookings=0, notification_outbox=1.
+- LeadSetu and NeoDove integration rows are both status=active, but both last_received_at values are NULL; lead_source_events count is 0. Therefore inbound integration delivery has NOT been proven. Do not claim those sources are working until a real test event is received and traced.
+- Security advisor findings: leaked-password protection is disabled (WARN). Nine RLS-enabled tables have no policies (INFO): four ai_ops tables, public.lead_intake_rate_limits, public.lead_source_events, public.lead_source_integrations, public.notification_outbox and public.user_notification_reads. Do not blindly add policies; inspect intended service-only access, grants and schema exposure first. Enable leaked-password protection only after reviewing the Auth setting and verifying impact.
+- No database writes or configuration changes were made during this read-only inventory.
+
+### What is not yet verified
+- Authentication and customer/vendor journeys in a real browser.
+- End-to-end lead intake and LeadSetu/NeoDove webhook delivery.
+- Quote submission, customer acceptance and booking state transitions.
+- Notification delivery and worker recovery.
+- RLS policy/grant correctness and whether service-only tables are unreachable to anon/authenticated.
+- Latest CI run, production deployment, domain health and production logs.
+
+### Immediate next technical tasks
+1. Inspect the actual route/page and Edge Function source for the enquiry-to-vendor-response flow.
+2. Inspect RLS policies and grants for the nine advisor findings; classify internal/service-only versus user-facing before changing anything.
+3. Run safe, non-sensitive test events through lead intake and external-source webhook; verify database event + lead + match trail.
+4. Test vendor quote and customer acceptance/booking with dedicated test accounts and test data; never modify real customer records.
+5. Review leaked-password protection and enable it if supported and safe.
+6. Verify current CI and production deployment state. Record exact evidence and blockers before implementing fixes.
 
 ## Architecture resilience rules
 1. ChatGPT must never be required for login, booking, vendor discovery, payments, notifications or core site operation.
@@ -59,5 +83,5 @@ At the end:
 
 ## Current status
 - Roadmap and governance are documented.
-- No application code or database changes were made in the 2026-12-21 audit session.
-- Next priority: complete the implementation + Supabase audit and validate the core enquiry-to-booking workflow before feature expansion.
+- Existing platform and backend workflow inventory are confirmed, but the critical customer journey is not yet end-to-end verified.
+- Next priority: inspect and test lead intake through vendor response, then quote/booking, before feature expansion.
