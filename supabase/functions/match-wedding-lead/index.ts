@@ -61,13 +61,17 @@ Deno.serve(async (req: Request) => {
     // Vendor matching is a disclosure step. Never create vendor assignments
     // unless the customer explicitly opted in to sharing their details.
     if (lead.consent_to_share !== true) {
+      // Also revoke any previous assignments if consent was withdrawn.
+      const { error: revokeErr } = await db.from("lead_vendor_matches")
+        .delete().eq("lead_id", lead.id);
+      if (revokeErr) throw revokeErr;
       return json({
         ok: true,
         lead_id: lead.id,
         matched_count: 0,
         matches: [],
         requires_consent: true,
-        note: "Vendor matching is paused until the customer explicitly consents to sharing their details."
+        note: "Vendor matching is paused and previous vendor assignments have been revoked until the customer explicitly consents."
       }, 200, origin);
     }
 
