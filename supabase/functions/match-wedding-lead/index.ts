@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requiresVendorSharingConsent } from "./consent.ts";
 
 const allowedOrigins = new Set([
   "https://www.wedvira.com",
@@ -60,7 +61,7 @@ Deno.serve(async (req: Request) => {
 
     // Vendor matching is a disclosure step. Never create vendor assignments
     // unless the customer explicitly opted in to sharing their details.
-    if (lead.consent_to_share !== true) {
+    if (requiresVendorSharingConsent(lead.consent_to_share)) {
       // Also revoke any previous assignments if consent was withdrawn.
       const { error: revokeErr } = await db.from("lead_vendor_matches")
         .delete().eq("lead_id", lead.id);
