@@ -41,10 +41,8 @@ export default function VendorOnboarding() {
     setSaving(true);setError("");
     const {data,error:authError}=await db.auth.getUser();
     if(authError||!data.user){setError("Please sign in again and retry.");setSaving(false);return;}
-    const {error:e1}=await db.from("vendor_applications").insert({
-      user_id:data.user.id,business_name:business.trim(),category,city:city.trim()||null,
-      phone:phone.trim()||null,portfolio_url:portfolio.trim()||null
-    });
+    const application={user_id:data.user.id,business_name:business.trim(),category,city:city.trim()||null,phone:phone.trim()||null,portfolio_url:portfolio.trim()||null};
+    const {error:e1}=await db.from("vendor_applications").insert(application as never);
     if(e1){setError(e1.message);setSaving(false);return;}
     setStatus("pending");setSaving(false);
   }
