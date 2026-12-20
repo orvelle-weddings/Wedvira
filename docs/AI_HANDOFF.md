@@ -251,3 +251,10 @@ At the end:
 - Therefore, do not implement a frontend-only conversion or copy the lead into `customer-wedding`. A safe bridge needs an explicit customer identity/claim strategy, country/currency mapping, atomic transaction/RPC, idempotency, consent re-check inside the transaction, authorized vendor selection, and an audit link from the original lead to the created project/enquiry. Consent withdrawal must block new handoff and revoke any still-active public lead matches.
 - Recommended next engineering unit: draft and review a database migration + transaction RPC contract (without applying it) that adds a durable conversion link/status and performs the consent check, customer ownership binding, project/enquiry/match creation and audit record atomically. Then add integration tests against a disposable Supabase environment before any production rollout.
 - Live `customer-wedding` v12 and production schema were inspected read-only. No migrations, policies, data, functions, secrets or production settings were changed.
+
+
+## 2026-12-21 Conversion implementation contract drafted
+- Added `docs/LEAD_CONVERSION_IMPLEMENTATION_CONTRACT.md` (commit `4d28e8fb234d2cef3bc5c53b3d19dd273e98dc09`).
+- Contract defines admin authorization, exact verified-email account linking, explicit consent checks, INR-only guard pending currency-aware quotes, atomic project/enquiry/vendor-match creation, idempotency, audit references, rollback and test cases.
+- This is a design artifact, not an executable migration. The Supabase MCP/CLI environment did not expose the required `supabase migration new` workflow; no migration filename was fabricated and no production DDL or Edge Function was applied.
+- Before implementation, inspect exact existing `wedding_projects` / `enquiries` / `vendor_profiles` columns and status values, choose a private schema and function owner, and verify service-role-only RPC grants with advisors. Do not pass a client-supplied actor ID as authorization.
