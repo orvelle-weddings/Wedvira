@@ -266,3 +266,13 @@ At the end:
 - Added the new test file to the existing GitHub Actions Deno test step.
 - Commits: helper `373bf57f3e43a5659588320d684928f8cbda5eca`; tests `add235a32e0ffb51cd890d166dc1045d2a85fb65`; CI wiring `55e8c61bd85ab84d377f47f49570bd5c9069fda3`.
 - This is only a pure eligibility guard; no Edge Function entrypoint, RPC, migration, production deployment or data change exists yet. Do not claim conversion works end-to-end.
+
+
+## 2026-12-21 Live schema mapping follow-up
+- Inspected live constraints/columns for `lead_inquiries`, `wedding_projects`, `enquiries`, `enquiry_vendor_matches`, `vendor_profiles`, and `vendor_services`.
+- Confirmed `enquiries` has no category column and `enquiry_vendor_matches` is the actual gate into vendor quote submission. Multi-category lead conversion therefore needs a lossless structured category design before implementation; do not collapse categories.
+- Inspected live `customer-wedding` v12 and `vendor-submit-quote` v3. Customer flow writes projects + enquiries + matches + separate wedding_bookings; vendor quote inbox reads enquiries/projects and requires a match. Do not create duplicate wedding_bookings in conversion without product requirement.
+- Confirmed Auth schema contains `auth.users.email` and `email_confirmed_at`. Customer identity check must use authenticated token + server-read Auth record + non-null email_confirmed_at, then normalized email comparison; never trust browser-provided email/verification claims.
+- Updated `docs/LEAD_CONVERSION_IMPLEMENTATION_CONTRACT.md` with these live-schema findings.
+- Latest contract commits: `f4f470d56b74cf4e196da1ea4005bdc00aa57eae`, `10b163805ad6c5debabfdbea2c41d0f3e9595fbb`.
+- No production schema, data, Edge Function or deployment was changed.
