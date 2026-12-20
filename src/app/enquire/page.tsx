@@ -33,7 +33,10 @@ export default function EnquiryPage() {
     if(!consent){setError("Please allow WEDVIRA to contact you about this enquiry.");return;}
     setBusy(true);setError("");
     try {
-      const response=await fetch("https://jijqvteqnjozjdfrzynr.supabase.co/functions/v1/public-lead-intake",{
+      const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
+      if(!supabaseUrl) throw new Error("WEDVIRA enquiry service is not configured. Please try again later.");
+      const intakeUrl=new URL("/functions/v1/public-lead-intake",supabaseUrl).toString();
+      const response=await fetch(intakeUrl,{
         method:"POST",
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
