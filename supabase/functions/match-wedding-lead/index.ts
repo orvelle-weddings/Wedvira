@@ -1,6 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requiresVendorSharingConsent } from "./consent.ts";
 
 const allowedOrigins = new Set([
   "https://www.wedvira.com",
@@ -58,23 +57,6 @@ Deno.serve(async (req: Request) => {
       .eq("id", leadId).eq("organization_id", org.id).maybeSingle();
     if (leadErr) throw leadErr;
     if (!lead) return json({ error: "Lead not found" }, 404, origin);
-
-    // Vendor matching is a disclosure step. Never create vendor assignments
-    // unless the customer explicitly opted in to sharing their details.
-    if (requiresVendorSharingConsent(lead.consent_to_share)) {
-      // Also revoke any previous assignments if consent was withdrawn.
-      const { error: revokeErr } = await db.from("lead_vendor_matches")
-        .delete().eq("lead_id", lead.id);
-      if (revokeErr) throw revokeErr;
-      return json({
-        ok: true,
-        lead_id: lead.id,
-        matched_count: 0,
-        matches: [],
-        requires_consent: true,
-        note: "Vendor matching is paused and previous vendor assignments have been revoked until the customer explicitly consents."
-      }, 200, origin);
-    }
 
     const { data: vendors, error: vendorErr } = await db.from("vendor_profiles")
       .select("id,display_name,primary_category,categories,starting_price,currency,verification_status,is_published,organizations!inner(service_city,service_areas,status),vendor_services(id,name,category,price_from,price_to,currency,is_active)")
