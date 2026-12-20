@@ -34,6 +34,7 @@ export default function AdminLeadsPage() {
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("Loading secure CRM…");
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -58,6 +59,23 @@ export default function AdminLeadsPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function updateLead(id: string, patch: Record<string, unknown>) {
+    const db = getSupabase();
+    if (!db) return;
+    setSaving(id);
+    setNotice("");
+    const { data, error } = await db.functions.invoke("admin-leads", {
+      method: "PATCH",
+      body: { lead_id: id, ...patch },
+    });
+    if (error || data?.error) {
+      setNotice(error?.message || data.error || "Could not save this enquiry.");
+    } else {
+      await load();
+    }
+    setSaving(null);
+  }
 
   const visible = leads.filter((lead) => {
     const matchesStatus = status === "all" || lead.status === status;
@@ -91,7 +109,7 @@ export default function AdminLeadsPage() {
         {visible.map(lead => <article key={lead.id} style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 15, padding: 18 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
             <div><h2 style={{ margin: 0, fontSize: 19 }}>{lead.full_name || "Unnamed enquiry"}</h2><p style={{ margin: "5px 0", color: "#657187", fontSize: 13 }}>{[lead.city, date(lead.event_date), lead.source].filter(Boolean).join(" · ")}</p></div>
-            <span style={{ fontSize: 12, borderRadius: 20, padding: "5px 10px", background: "#eef1f5", color: "#46536a", textTransform: "capitalize" }}>{lead.status}</span>
+            <label style={{ display: "grid", gap: 4, color: "#657187", fontSize: 11 }}>STATUS<select aria-label={"Status for " + lead.full_name} value={lead.status} disabled={saving === lead.id} onChange={e => void updateLead(lead.id, { status: e.target.value })} style={{ border: "1px solid #dce1e8", borderRadius: 8, padding: "7px 9px", background: "white", color: "#25334a" }}><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="closed">Closed</option><option value="spam">Spam</option></select></label>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginTop: 14, fontSize: 13 }}>
             <div><b>Phone</b><div>{lead.phone || "Not provided"}</div></div><div><b>Email</b><div>{lead.email || "Not provided"}</div></div><div><b>Guest count</b><div>{lead.guest_count ?? "Not provided"}</div></div><div><b>Budget</b><div>{money(lead.budget_min)} – {money(lead.budget_max)}</div></div>
@@ -102,6 +120,15 @@ export default function AdminLeadsPage() {
           </div>
           {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.join(", ")}</p>}
           {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginTop: 14 }}>
+            <label style={{ display: "grid", gap: 5, fontSize: 12, color: "#657187" }}>FOLLOW-UP
+              <input type="datetime-local" aria-label={"Follow-up for " + lead.full_name} defaultValue={lead.follow_up_at ? new Date(lead.follow_up_at).toISOString().slice(0,16) : ""} disabled={saving === lead.id} onBlur={e => { const next = e.target.value ? new Date(e.target.value).toISOString() : null; if (next !== lead.follow_up_at) void updateLead(lead.id, { follow_up_at: next }); }} style={{ border: "1px solid #dce1e8", borderRadius: 8, padding: "8px" }}/>
+            </label>
+            <label style={{ display: "grid", gap: 5, fontSize: 12, color: "#657187" }}>INTERNAL NOTES
+              <textarea aria-label={"Internal notes for " + lead.full_name} defaultValue={lead.internal_notes ?? ""} maxLength={5000} disabled={saving === lead.id} onBlur={e => { if (e.target.value !== (lead.internal_notes ?? "")) void updateLead(lead.id, { internal_notes: e.target.value || null }); }} placeholder="Private team notes…" rows={2} style={{ border: "1px solid #dce1e8", borderRadius: 8, padding: "8px", resize: "vertical" }}/>
+            </label>
+          </div>
+          {saving === lead.id && <p style={{ fontSize: 11, color: "#68758a" }}>Saving changes…</p>}
           <p style={{ fontSize: 11, color: "#8a94a5", margin: "12px 0 0" }}>Received {date(lead.created_at)} · Lead ID {lead.id}</p>
         </article>)}
       </div>
