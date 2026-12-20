@@ -141,3 +141,13 @@ At the end:
 - Immediate implementation recommendation: preserve two distinct entry points—(A) public assisted lead intake, held in platform CRM until a team member verifies the lead and obtains explicit share consent, and (B) authenticated customer vendor-request flow using `customer-wedding`. Add a clear separate consent step to the public form before any conversion/dispatch; design an audited admin conversion operation that creates a customer-owned project/enquiry and authorized vendor matches without copying personal data to vendors until consent is true.
 - Do not directly map a public lead into the existing customer enquiry tables until identity/ownership, consent capture, deduplication, notification behavior, currency/country handling, and audit trail are specified. The current public intake has broader country/currency support than the `customer-wedding` function, which currently validates INR only.
 - No frontend code or production schema was changed in this trace. No user contact data was exposed. Next engineering step is a backward-compatible conversion design plus tests for consent false/true, duplicate leads, cross-org isolation, vendor assignment, quote submission, quote expiry, and quote acceptance.
+
+
+## 2026-12-21 consent control implementation (not deployed)
+- Updated `src/app/enquire/page.tsx` to add a separate, optional vendor-sharing consent checkbox. The required contact consent remains separate. The form now submits the explicit `consent_to_share` value instead of hardcoding false.
+- Commit: `65cfcc4a52658f10f516d1d2ebe544c868f3963d`.
+- Inspected the deployed `match-wedding-lead` Edge Function and found that it selected `consent_to_share` but did not enforce it before querying vendors and creating `lead_vendor_matches`. This is a server-side consent enforcement gap.
+- Added a guard to the repository-tracked function source at `supabase/functions/match-wedding-lead/index.ts`: if consent is not exactly true, return zero matches with `requires_consent:true` before vendor lookup or match writes.
+- Commit: `ba4a75b8486f6c9777c46e78729a1a9ff08d740f`.
+- Deployment status: NOT deployed. Supabase deploy replaces the live Edge Function immediately; this requires explicit production deployment approval. The frontend commit is also not live until the website is deployed.
+- CI workflow run lookup for the frontend commit returned no push runs. No successful build is claimed. Next verification: run CI/build, add tests for consent false/true, then deploy Edge Function and website only after approval and verify with synthetic test records.
