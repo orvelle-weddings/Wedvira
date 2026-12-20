@@ -17,6 +17,7 @@ type Lead = {
   categories: string[];
   message: string | null;
   source: string;
+  consent_to_contact?: boolean | null;
   consent_to_share?: boolean | null;
   status: string;
   assigned_to: string | null;
@@ -114,13 +115,23 @@ export default function AdminLeadsPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginTop: 14, fontSize: 13 }}>
             <div><b>Phone</b><div>{lead.phone || "Not provided"}</div></div><div><b>Email</b><div>{lead.email || "Not provided"}</div></div><div><b>Guest count</b><div>{lead.guest_count ?? "Not provided"}</div></div><div><b>Budget</b><div>{money(lead.budget_min)} – {money(lead.budget_max)}</div></div>
           </div>
-          <div style={{ marginTop: 13, display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap", padding: "10px 12px", borderRadius: 10, background: lead.consent_to_share === true ? "#edf7f0" : "#fff3ed", color: lead.consent_to_share === true ? "#24633b" : "#8b4429", fontSize: 13, fontWeight: 650 }}>
-            {lead.consent_to_share === true ? <ShieldCheck size={17}/> : <ShieldAlert size={17}/>}
-            {lead.consent_to_share === true
-              ? "Vendor-sharing consent given"
-              : lead.consent_to_share === false
-                ? "No vendor-sharing consent — do not share with vendors"
-                : "Consent status unavailable — verify before any vendor sharing"}
+          <div style={{ marginTop: 13, display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "10px 12px", borderRadius: 10, background: lead.consent_to_contact === true ? "#edf7f0" : "#fff3ed", color: lead.consent_to_contact === true ? "#24633b" : "#8b4429", fontSize: 13, fontWeight: 650 }}>
+              {lead.consent_to_contact === true ? <ShieldCheck size={17}/> : <ShieldAlert size={17}/>}
+              {lead.consent_to_contact === true
+                ? "Contact consent given"
+                : lead.consent_to_contact === false
+                  ? "No contact consent — do not contact"
+                  : "Contact consent unavailable — verify before contact"}
+            </div>
+            <div style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "10px 12px", borderRadius: 10, background: lead.consent_to_share === true ? "#edf7f0" : "#fff3ed", color: lead.consent_to_share === true ? "#24633b" : "#8b4429", fontSize: 13, fontWeight: 650 }}>
+              {lead.consent_to_share === true ? <ShieldCheck size={17}/> : <ShieldAlert size={17}/>}
+              {lead.consent_to_share === true
+                ? "Vendor-sharing consent given"
+                : lead.consent_to_share === false
+                  ? "No vendor-sharing consent — do not share with vendors"
+                  : "Sharing consent unavailable — verify before vendor sharing"}
+            </div>
           </div>
           {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.join(", ")}</p>}
           {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
