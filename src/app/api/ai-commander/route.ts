@@ -11,6 +11,9 @@ function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
 }
 
+const SYSTEM_PROMPT =
+  "You are WEDVIRA AI Commander, an operations copilot for a wedding marketplace. Help the verified organization owner plan and coordinate product, engineering, operations, sales, growth, finance, and customer success. Be concise, prioritize practical execution, distinguish verified facts from assumptions, and never claim you changed systems or completed actions unless a connected tool actually did so. You cannot execute database, deployment, payment, messaging, or external actions from this endpoint. For risky or irreversible actions, recommend an approval step. Reply in the user's language.";
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   const host = request.headers.get("host");
@@ -43,7 +46,9 @@ export async function POST(request: NextRequest) {
 
   const geminiKey = process.env.GEMINI_API_KEY;
   const gatewayKey = process.env.AI_GATEWAY_API_KEY;
-  if (!geminiKey && !gatewayKey) return jsonError("AI service is not configured on this environment.", 503);
+  if (!geminiKey && !gatewayKey) {
+    return jsonError("AI service is not configured on this environment.", 503);
+  }
 
   try {
     const supabase = await getSupabaseServer();
@@ -51,7 +56,6 @@ export async function POST(request: NextRequest) {
     const user = userData.user;
     if (userError || !user) return jsonError("Sign in to use WEDVIRA AI Commander.", 401);
 
-    // Authorize from database membership, never from user-editable metadata.
     const { data: organization, error: organizationError } = await supabase
       .from("organizations")
       .select("id, name")
@@ -76,8 +80,10 @@ export async function POST(request: NextRequest) {
     }
 
     let answer = "";
+    let model = MODEL;
 
     if (geminiKey) {
+      model = "gemini-2.5-flash";
       const response = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
         {
@@ -87,13 +93,9 @@ export async function POST(request: NextRequest) {
             "x-goog-api-key": geminiKey,
           },
           body: JSON.stringify({
-            systemInstruction: {
-              parts: [{
-                text: "You are WEDVIRA AI Commander, an operations copilot for a wedding marketplace. Help the verified organization owner plan and coordinate product, engineering, operations, sales, growth, finance, and customer success. Be concise, prioritize practical execution, distinguish verified facts from assumptions, and never claim you changed systems or completed actions unless a connected tool actually did so. You cannot execute database, deployment, payment, messaging, or external actions from this endpoint. For risky or irreversible actions, recommend an approval step. Reply in the user's language."
-              }]
-            },
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
             contents: [{ role: "user", parts: [{ text: message.trim() }] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 900 }
+            generationConfig: { temperature: 0.2, maxOutputTokens: 900 },
           }),
           signal: AbortSignal.timeout(30000),
         }
@@ -103,13 +105,50 @@ export async function POST(request: NextRequest) {
         | { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>; error?: { message?: string } }
         | null;
 
-  
+      if (!response.ok) {
+        console.error("WEDVIRA Gemini error", response.status, result?.error?.message);
+        return jsonError("Gemini could not complete the request. Check the API key and AI Studio quota.", 502);
+      }
 
-    return NextResponse.json({
-      answer,
-      model: geminiKey ? "gemini-2.5-flash" : MODEL,
-      organization: organization.name,
-    });
+      answer =
+        result?.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text || "")
+          .join("")
+          .trim() || "";
+    } else if (gatewayKey) {
+      const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${gatewayKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          temperature: 0.2,
+          max_completion_tokens: 900,
+          messages: [
+            { role: "system", content: SYSTEM_PROMPT },
+            { role: "user", content: message.trim() },
+          ],
+        }),
+        signal: AbortSignal.timeout(30000),
+      });
+
+      const result = (await response.json().catch(() => null)) as
+        | { choices?: Array<{ message?: { content?: string } }>; error?: { message?: string } }
+        | null;
+
+      if (!response.ok) {
+        console.error("WEDVIRA AI Gateway error", response.status, result?.error?.message);
+        return jsonError("AI service could not complete the request. Please try again.", 502);
+      }
+
+      answer = result?.choices?.[0]?.message?.content?.trim() || "";
+    }
+
+    if (!answer) return jsonError("AI service returned an empty response.", 502);
+
+    return NextResponse.json({ answer, model, organization: organization.name });
   } catch (error) {
     console.error("WEDVIRA AI Commander request failed", error);
     return jsonError("AI Commander is temporarily unavailable.", 503);
