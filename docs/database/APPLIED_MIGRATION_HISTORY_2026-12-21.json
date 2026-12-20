@@ -1,0 +1,183 @@
+{
+  "generated_at": "2026-12-21",
+  "project_ref": "jijqvteqnjozjdfrzynr",
+  "purpose": "Applied Supabase migration history inventory; this is not migration SQL and cannot recreate a database by itself.",
+  "applied_migration_count": 42,
+  "migrations": [
+    {
+      "version": "20261218112709",
+      "name": "create_wedvira_public_lead_intake"
+    },
+    {
+      "version": "20261218113514",
+      "name": "tighten_public_security_definer_rpc_grants"
+    },
+    {
+      "version": "20261218114125",
+      "name": "prepare_lead_crm_operations"
+    },
+    {
+      "version": "20261218114221",
+      "name": "add_lead_activity_timeline"
+    },
+    {
+      "version": "20261218114416",
+      "name": "automate_lead_activity_events"
+    },
+    {
+      "version": "20261218114519",
+      "name": "scope_leads_to_company_workspace"
+    },
+    {
+      "version": "20261218115107",
+      "name": "add_company_lead_pipeline_summary"
+    },
+    {
+      "version": "20261218115724",
+      "name": "optimize_verified_vendor_discovery"
+    },
+    {
+      "version": "20261218115732",
+      "name": "add_private_vendor_match_scoring_engine"
+    },
+    {
+      "version": "20261218120509",
+      "name": "change_wedvira_founder_email_to_jivman09"
+    },
+    {
+      "version": "20261218121301",
+      "name": "fix_wedvira_founder_provisioning_and_rpc_access"
+    },
+    {
+      "version": "20261218123045",
+      "name": "provision_vendor_workspace_on_approval"
+    },
+    {
+      "version": "20261218123142",
+      "name": "add_wedvira_three_day_trial_plan"
+    },
+    {
+      "version": "20261218123157",
+      "name": "remove_duplicate_trial_plan"
+    },
+    {
+      "version": "20261218131523",
+      "name": "secure_public_lead_intake_rate_limit"
+    },
+    {
+      "version": "20261218200306",
+      "name": "enable_platform_lead_crm_access"
+    },
+    {
+      "version": "20261218200922",
+      "name": "wedvira_organic_growth_engine"
+    },
+    {
+      "version": "20261218202245",
+      "name": "wedvira_mobile_workspace_v1"
+    },
+    {
+      "version": "20261218205518",
+      "name": "wedvira_global_lead_vendor_matching_foundation"
+    },
+    {
+      "version": "20261218211102",
+      "name": "add_lead_contact_consent"
+    },
+    {
+      "version": "20261219100237",
+      "name": "atomic_subscription_payment_activation"
+    },
+    {
+      "version": "20261219101159",
+      "name": "serialize_subscription_activations"
+    },
+    {
+      "version": "20261219101205",
+      "name": "optimize_simple_rls_auth_uid"
+    },
+    {
+      "version": "20261219101222",
+      "name": "optimize_remaining_rls_auth_uid"
+    },
+    {
+      "version": "20261219101712",
+      "name": "remove_duplicate_profiles_select_policy"
+    },
+    {
+      "version": "20261219101907",
+      "name": "consolidate_vendor_rls_select_policies"
+    },
+    {
+      "version": "20261219211943",
+      "name": "add_wedvira_notification_outbox"
+    },
+    {
+      "version": "20261219212039",
+      "name": "queue_scheduled_lead_followups"
+    },
+    {
+      "version": "20261219212352",
+      "name": "enable_wedvira_notification_scheduler_extensions"
+    },
+    {
+      "version": "20261219212449",
+      "name": "lock_down_wedvira_notification_trigger_functions"
+    },
+    {
+      "version": "20261220052626",
+      "name": "add_missing_foreign_key_indexes_wedvira"
+    },
+    {
+      "version": "20261220052720",
+      "name": "add_notification_worker_lease_recovery"
+    },
+    {
+      "version": "20261220053127",
+      "name": "tighten_lead_matching_and_vendor_application_grants"
+    },
+    {
+      "version": "20261220053228",
+      "name": "restrict_vendor_service_writes_to_operational_roles"
+    },
+    {
+      "version": "20261220053308",
+      "name": "lock_vendor_application_submission_to_server"
+    },
+    {
+      "version": "20261220053403",
+      "name": "add_atomic_vendor_application_review"
+    },
+    {
+      "version": "20261220055133",
+      "name": "lock_vendor_profile_approval_fields"
+    },
+    {
+      "version": "20261220055230",
+      "name": "prevent_duplicate_active_vendor_applications"
+    },
+    {
+      "version": "20261220060345",
+      "name": "add_vendor_booking_response_workflow"
+    },
+    {
+      "version": "20261220060448",
+      "name": "add_customer_cancel_and_vendor_progression"
+    },
+    {
+      "version": "20261220092523",
+      "name": "lead_source_integration_gateway"
+    },
+    {
+      "version": "20261220094018",
+      "name": "expand_lead_source_providers"
+    }
+  ],
+  "recovery_status": {
+    "ordered_history_visible_in_live_project": true,
+    "original_sql_files_in_git_branch": false,
+    "original_sql_files_in_main": false,
+    "clean_restore_proven": false,
+    "next_required_action": "Recover original SQL from a trusted export/source or produce and review a fresh baseline from a complete schema dump before any clean restore."
+  }
+}
