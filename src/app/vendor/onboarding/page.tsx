@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, Store } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
 const categories = ["Photography","Videography","Venue","Wedding Planning","Decor & Flowers","Catering","Makeup & Hair","Bridal Wear","Groom Wear","Mehendi","Music & Entertainment","Invitations","Jewellery","Other"];
+type ExistingApplication = { business_name: string | null; category: string | null; city: string | null; phone: string | null; portfolio_url: string | null; application_status: string | null };
 
 export default function VendorOnboarding() {
   const [business,setBusiness]=useState("");
@@ -26,7 +27,8 @@ export default function VendorOnboarding() {
       if(!data.user){window.location.href="/login?next=/vendor/onboarding";return;}
       if(!alive)return;
       setEmail(data.user.email||"");
-      const {data:existing,error:e}=await db.from("vendor_applications").select("business_name,category,city,phone,portfolio_url,application_status").eq("user_id",data.user.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+      const {data:existingRaw,error:e}=await db.from("vendor_applications").select("business_name,category,city,phone,portfolio_url,application_status").eq("user_id",data.user.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+      const existing=existingRaw as unknown as ExistingApplication | null;
       if(e)setError(e.message);
       if(existing){setBusiness(existing.business_name||"");setCategory(existing.category||"Photography");setCity(existing.city||"");setPhone(existing.phone||"");setPortfolio(existing.portfolio_url||"");setStatus(existing.application_status||"pending");}
       setLoading(false);
