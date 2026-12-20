@@ -217,3 +217,11 @@ At the end:
 - **Open gap:** `admin-leads` v10 GET projection does not include `consent_to_share` (nor does its PATCH response). Therefore the current CRM API does not expose the sharing-consent state to the admin UI in its lead list response, making it difficult for an operator to reliably distinguish leads eligible for vendor disclosure. Do not implement a conversion/handoff action until the UI visibly presents consent state and the backend independently enforces `consent_to_share = true` at conversion time.
 - `notification-inbox` v5 builds vendor notifications from `enquiry_vendor_matches` and booking events, not from public `lead_vendor_matches`/ `lead_inquiries`. It does not disclose public CRM leads. It uses the authenticated user's vendor memberships to scope vendor bookings and assigned enquiries.
 - Next safe step: inspect the admin CRM frontend and existing consent field usage; then prepare a narrowly scoped source change to include the consent boolean and explicit UI status. Do not deploy to Supabase until the user approves production changes.
+
+
+## 2026-12-21 Admin lead consent API source preparation
+- Added `supabase/functions/admin-leads/index.ts` to the repository as a source snapshot based on the currently deployed v10 function.
+- The source adds the boolean `consent_to_share` to both the admin GET lead-list projection and the PATCH response projection. Existing auth, WEDVIRA org membership checks, statuses, assignments, follow-up and internal-note behavior are preserved.
+- This change is repository-only. It has not been deployed to Supabase; live `admin-leads` remains v10 and unchanged.
+- No admin CRM frontend route/component exists in the current repository tree. Therefore the consent field is not yet visibly rendered in an admin UI, and no vendor conversion/handoff action has been added.
+- Next required work: establish the admin CRM UI surface (or locate its actual external repository if separate), render consent as an explicit Yes/No status, then implement a server-side conversion operation that re-reads and requires `consent_to_share = true`, creates customer-owned project/enquiry and authorized matches atomically/idempotently, and records audit events. Do not expose phone/email to vendors before that gate.
