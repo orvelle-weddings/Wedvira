@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ArrowRight, CalendarDays, Camera, Check, ChevronDown, Heart, MapPin, Menu, Search, ShieldCheck, Sparkles, Store, X } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
-const categories = ["Photography", "Venues", "Makeup", "Decor", "Catering", "Mehendi", "Music & DJs", "Planning"];
+const categories = ["Photography", "Venue", "Makeup & Hair", "Decor & Flowers", "Catering", "Mehendi", "Music & Entertainment", "Wedding Planning"];
 const highlights = [
   {icon:Camera,title:"Photography & Films",desc:"Capture every once-in-a-lifetime moment."},
   {icon:Store,title:"Venues & Vendors",desc:"Explore spaces and trusted wedding pros."},
