@@ -13,11 +13,21 @@ export default function VendorInboxPage(){
  const load=useCallback(async()=>{
   const db=getSupabase(); if(!db){setError("Supabase is not configured.");setLoading(false);return;}
   setLoading(true);setError("");
-  const {data,error:e}=await db.functions.invoke("vendor-submit-quote",{method:"GET"});
-  if(e||data?.error){setError(data?.error||e?.message||"Could not load vendor enquiries.");setLoading(false);return;}
-  const {data:shared,error:sharedError}=await db.functions.invoke("vendor-lead-inbox",{method:"GET"});
-  if(sharedError||shared?.error){setError(shared?.error||sharedError?.message||"Could not load consented WEDVIRA leads.");setLoading(false);return;}
-  setRows(data.enquiries||[]);setQuotes(data.quotes||[]);setSharedLeads(shared.leads||[]);setLoading(false);
+  const [assignedResult,sharedResult]=await Promise.all([
+   db.functions.invoke("vendor-submit-quote",{method:"GET"}),
+   db.functions.invoke("vendor-lead-inbox",{method:"GET"})
+  ]);
+  const assignedError=assignedResult.error||assignedResult.data?.error;
+  const sharedError=sharedResult.error||sharedResult.data?.error;
+  setRows(assignedError?[]:assignedResult.data?.enquiries||[]);
+  setQuotes(assignedError?[]:assignedResult.data?.quotes||[]);
+  setSharedLeads(sharedError?[]:sharedResult.data?.leads||[]);
+  const errors=[
+   assignedError?(assignedResult.data?.error||assignedResult.error?.message||"Could not load assigned enquiries."):null,
+   sharedError?(sharedResult.data?.error||sharedResult.error?.message||"Could not load consented WEDVIRA leads."):null
+  ].filter(Boolean);
+  setError(errors.join(" "));
+  setLoading(false);
  },[]);
  useEffect(()=>{void load()},[load]);
  async function submit(id:string){
