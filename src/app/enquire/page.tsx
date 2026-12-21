@@ -34,11 +34,12 @@ export default function EnquiryPage() {
     setBusy(true);setError("");
     try {
       const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
-      if(!supabaseUrl) throw new Error("WEDVIRA enquiry service is not configured. Please try again later.");
+      const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY??process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if(!supabaseUrl||!supabaseKey) throw new Error("WEDVIRA enquiry service is not configured. Please try again later.");
       const intakeUrl=new URL("/functions/v1/public-lead-intake",supabaseUrl).toString();
       const response=await fetch(intakeUrl,{
         method:"POST",
-        headers:{"Content-Type":"application/json"},
+        headers:{"Content-Type":"application/json","apikey":supabaseKey},
         body:JSON.stringify({
           full_name:name.trim(),phone:phone.trim(),email:email.trim()||null,city:city.trim()||null,
           event_date:date||null,guest_count:guests?Number(guests):null,
