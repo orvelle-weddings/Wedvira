@@ -18,12 +18,26 @@ concurrency:
 
 jobs:
   validate:
-    name: TypeScript and Next.js build
+    name: TypeScript, Next.js and Supabase database tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Initialize isolated local Supabase configuration
+        run: supabase init
+
+      - name: Start isolated local Supabase stack and apply repository migrations
+        run: supabase start
+
+      - name: Run pgTAP database tests against local stack
+        run: supabase test db
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
