@@ -87,7 +87,7 @@ export default function AdminLeadsPage() {
 
   return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
     <div style={{ maxWidth: 1120, margin: "0 auto" }}>
-      <a href="/" style={{ display: "inline-flex", gap: 8, alignItems: "center", color: "#526078", textDecoration: "none", marginBottom: 22 }}><ArrowLeft size={16}/> WEDVIRA home</a>
+      <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", marginBottom: 22 }}><a href="/" style={{ display: "inline-flex", gap: 8, alignItems: "center", color: "#526078", textDecoration: "none" }}><ArrowLeft size={16}/> WEDVIRA home</a><a href="/admin/vendor-applications" style={{ color: "#526078", textDecoration: "none", fontSize: 13, fontWeight: 650 }}>Vendor applications →</a></div>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
         <div><div style={{ color: "#8b7046", letterSpacing: 2, fontSize: 11, fontWeight: 700 }}>PRIVATE WORKSPACE</div><h1 style={{ fontSize: 32, margin: "7px 0 4px" }}>Enquiry CRM</h1><p style={{ color: "#69758a", margin: 0 }}>Review incoming leads and verify vendor-sharing consent before any handoff.</p></div>
         <button onClick={() => void load()} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #d8dde5", background: "white", borderRadius: 10, padding: "11px 14px", color: "#25334a", cursor: "pointer" }}><RefreshCw size={15}/> Refresh</button>
