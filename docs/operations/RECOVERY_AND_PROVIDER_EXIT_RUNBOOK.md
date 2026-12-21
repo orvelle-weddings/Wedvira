@@ -37,7 +37,7 @@ read -rsp "Supabase database connection string: " SUPABASE_DB_URL
 echo
 export SUPABASE_DB_URL
 
-# Current CLI reference uses --remote for an explicit database URL.
+# Current CLI reference uses --db-url for an explicit database URL.
 supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/roles.sql --role-only
 supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/schema.sql
 supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/data.sql --use-copy --data-only \
@@ -52,16 +52,40 @@ The CLI dump excludes Supabase-managed schema definitions such as auth, storage,
 
 ## Step 2 — preserve custom Auth / Storage policies and triggers
 
-If WEDVIRA has custom policies or triggers attached to tables in auth or storage, re-enter the connection string locally in the same trusted shell (it was unset after the main export), then export their definitions for review:
+**Do not rely on `supabase db dump --schema auth,storage` as the only export.** Supabase's platform-to-self-hosted guide confirms that the standard platform dump filters managed schemas. The CLI's schema-pull behavior differs by diff engine/version; current documentation says customizations may be captured by `db pull`, but that command can alter migration history and is intentionally not part of this backup procedure.
+
+Instead, capture the exact custom catalog definitions directly with `psql`. Re-enter the connection string locally (it was unset after Step 1). These exports are evidence for manual review, not scripts to replay wholesale:
 
 ~~~sh
 read -rsp "Supabase database connection string: " SUPABASE_DB_URL
 echo
-supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/auth_storage.sql --schema auth,storage
+export SUPABASE_DB_URL
+
+psql -X --csv "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "
+select schemaname, tablename, policyname, permissive, roles, cmd, qual, with_check
+from pg_policies
+where schemaname in ('auth','storage')
+order by schemaname, tablename, policyname
+" > wedvira-backup/auth_storage_policies.csv
+
+psql -X --csv "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -c "
+select n.nspname as schema_name, c.relname as table_name,
+       t.tgname as trigger_name, pg_get_triggerdef(t.oid, true) as trigger_definition,
+       pn.nspname as function_schema, p.proname as function_name,
+       pg_get_functiondef(p.oid) as function_definition
+from pg_trigger t
+join pg_class c on c.oid = t.tgrelid
+join pg_namespace n on n.oid = c.relnamespace
+join pg_proc p on p.oid = t.tgfoid
+join pg_namespace pn on pn.oid = p.pronamespace
+where n.nspname in ('auth','storage') and not t.tgisinternal
+order by n.nspname, c.relname, t.tgname
+" > wedvira-backup/auth_storage_triggers_and_functions.csv
+
 unset SUPABASE_DB_URL
 ~~~
 
-Do not restore auth_storage.sql wholesale. Supabase's Auth and Storage services own those schemas. Extract and review only the custom policies and triggers that call WEDVIRA-owned functions, then apply those reviewed statements to the isolated restore target. Keep the original export as evidence.
+The trigger export may contain hard-coded founder account/contact details inside `provision_wedvira_founder_workspace`. Keep these files encrypted and outside Git. Do not paste or publish their contents. Review each row and recreate only WEDVIRA-owned policies/triggers/functions on an isolated target. Never replay platform-managed Auth/Storage internals or blindly execute the exported definitions.
 
 ## Step 3 — export Storage objects separately
 
@@ -128,7 +152,7 @@ Maintain at least two encrypted copies in separate owner-controlled locations, w
 - Current CLI database dump reference: https://supabase.com/docs/reference/cli/supabase-db-dump
 - Current CLI pull reference: https://supabase.com/docs/reference/cli/supabase-pull
 
-**Recovery status:** Source backup and Docker CI verification are complete (latest GitHub CI run #131 passed, including portable Docker image build and runtime HTTP smoke test). Full database export, secure capture of the founder provisioning function, custom Auth/Storage policy review, cron/Vault preservation, and isolated restore are still outstanding. The Docker image has not yet been tested on an alternate owner-controlled host.
+**Recovery status (verified 2026-12-21):** Source backup and portable Docker CI verification are complete through GitHub Actions run #144 on commit `de76457` (consent tests, TypeScript, Next.js production build, Docker image build and runtime HTTP smoke test all passed). Run #143 was cancelled when a newer commit superseded it. Full database export, secure capture/review of the founder provisioning function, custom Auth/Storage policy/trigger export, cron/Vault preservation, and isolated restore are still outstanding. The Docker image has not yet been tested on an alternate owner-controlled host.
 
 ## CLI command verification (2026-12-21)
 
@@ -137,3 +161,10 @@ The database export commands in Step 1 were checked against the current official
 Official references:
 - https://supabase.com/docs/reference/cli/supabase-db-dump
 - https://supabase.com/docs/guides/self-hosting/restore-from-platform
+
+
+## Managed-schema backup clarification (2026-12-21)
+
+The earlier Step 2 command using `supabase db dump --schema auth,storage` was too broad and was not a dependable guarantee of capturing the customizations. It has been replaced with direct read-only catalog exports of custom policies and non-internal triggers/functions on `auth` and `storage`. These exports can include sensitive founder provisioning code; encrypt them immediately and keep them outside Git. This is documentation only: no production SQL was run and no database, Auth, Storage, or provider configuration was changed.
+
+The current official Supabase restore guide confirms that the standard platform dump includes database schema/data, RLS policies, functions, triggers and Auth user data, while Storage object bytes and service configuration require separate handling. See the official restore guide and CLI documentation linked above.
