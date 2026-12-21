@@ -21,7 +21,7 @@ returns trigger
 language plpgsql
 set search_path = ''
 as 'begin
-  perform pg_catalog.pg_sleep(0.75);
+  perform pg_catalog.pg_sleep(2.0);
   return new;
 end;';
 
