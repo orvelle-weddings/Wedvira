@@ -102,7 +102,7 @@ export default function AdminVendorApplicationsPage() {
             {["pending", "under_review", "approved", "rejected", "all"].map(value =>
               <button key={value} onClick={() => setFilter(value)} aria-pressed={filter === value}
                 style={{ border: "1px solid " + (filter === value ? "#8b7046" : "#dce1e8"), background: filter === value ? "#f3eee6" : "white", color: "#25334a", borderRadius: 22, padding: "9px 13px", cursor: "pointer" }}>
-                {value === "all" ? "All" : value.replace("_", " ").replace(/^\\w/, c => c.toUpperCase())}
+                {value === "all" ? "All" : value.replace("_", " ").split(" ").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")}
               </button>
             )}
           </div>
