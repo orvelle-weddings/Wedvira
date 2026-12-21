@@ -39,10 +39,10 @@ jobs:
           deno-version: v2.x
 
       - name: Type-check critical Edge Functions
-        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
 
       - name: Edge Function consent tests
-        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
 
       - name: TypeScript check
         run: npx tsc --noEmit
