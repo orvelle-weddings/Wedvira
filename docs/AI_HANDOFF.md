@@ -290,3 +290,16 @@ At the end:
 - Render blueprint commit d6e0445e4e16898a73ddcb00485d5dc9cdafb794 was committed earlier; its run was cancelled after a newer push. Render account connection and first deploy remain pending. Vercel deployment quota previously blocked deployment. No production domain cutover.
 - No production DB writes, migrations, Storage changes, Edge Function deploys or real customer data changes were made in this audit.
 - Next exact work: design dedicated public vendor portfolio bucket + RLS + upload workflow as a reviewed, versioned change; then persistent shortlist model. Do not alter production until explicit approval and a complete migration/restore plan.
+
+
+## 2026-12-21 execution checkpoint — vendor bookings and CI recovery
+- Active branch head at checkpoint: `04333d0ceba2e2986f713ab6078408644f07c186`.
+- Added vendor booking management UI at `src/app/vendor/bookings/page.tsx`, linked from vendor inbox and approved onboarding.
+- Added `supabase/functions/vendor-update-booking-status/index.ts` with authenticated vendor organization manager/owner/admin checks, vendor ownership checks, and guarded transitions: requested → confirmed/cancelled; confirmed → in_progress/cancelled; in_progress → completed. The function uses service-role access only after server-side auth and membership validation. It is repository-only and NOT deployed to Supabase.
+- Fixed CI Deno module resolution by adding root `deno.json` with `nodeModulesDir: "auto"` (commit `be5133a18d67e44d115fba7b5145d473295373a3`).
+- Fixed `vendor-submit-quote` joined enquiry relation handling to safely normalize either an object or array before checking status (commit `04333d0ceba2e2986f713ab6078408644f07c186`).
+- GitHub Actions run `50741758625` (run 207) completed SUCCESS. Verified all 11 steps: dependency install, Deno setup, Edge Function type-check, consent tests, TypeScript, Next.js production build, Docker build, and Docker runtime smoke test.
+- Vercel deployment for this exact commit was checked read-only and no deployment record exists. Earlier Vercel API deployment attempt returned HTTP 402 `api-deployments-free-per-day` with `retryAfter: 86400`; do not claim the current branch is live.
+- Main branch is the empty/base starting point and the implementation branch is 256 commits ahead, 0 behind at this checkpoint. No pull request or merge was created. Do not merge or change production routing without explicit release approval.
+- No production Supabase migrations, Edge Function deployments, data writes, DNS changes or domain cutover were performed.
+- Immediate next work: validate the lead/quote/customer journey against isolated synthetic records and reconcile remaining branch-only migrations/Edge Functions into a staged release checklist. Preserve the boundary between public CRM leads and authenticated customer enquiries; never expose public lead details to vendors without explicit sharing consent and a verified conversion path.
