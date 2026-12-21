@@ -27,7 +27,7 @@ export default function VendorInboxPage(){
   setNotice("Quote submitted successfully.");setBusy("");await load();
  }
  const money=(v:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(v);
- return <main className="workspace"><header><a href="/vendor/onboarding" className="back-link"><ArrowLeft size={15}/> Vendor workspace</a><a href="/" className="back-link">WEDVIRA</a></header><section>
+ return <main className="workspace"><header><a href="/vendor/onboarding" className="back-link"><ArrowLeft size={15}/> Vendor workspace</a><nav style={{display:"flex",gap:14,alignItems:"center"}}><a href="/vendor/bookings" className="back-link">Bookings</a><a href="/" className="back-link">WEDVIRA</a></nav></header><section>
   <div className="eyebrow"><Inbox size={14}/> VENDOR LEAD INBOX</div><h1>Your next booking<br/><em>starts here.</em></h1><p>Review enquiries assigned to your verified vendor profile and send clear, itemized quotes.</p>
   <div style={{display:"flex",justifyContent:"flex-end",margin:"18px 0"}}><button onClick={()=>void load()} disabled={loading} style={{display:"inline-flex",alignItems:"center",gap:8}}><RefreshCw size={15}/> Refresh</button></div>
   {error&&<p role="alert" style={{padding:12,border:"1px solid #a66",borderRadius:10}}>{error}</p>}{notice&&<p role="status">{notice}</p>}
