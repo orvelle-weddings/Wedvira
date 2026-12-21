@@ -147,7 +147,11 @@ jobs:
             /vendor/join
             /vendor/onboarding
             /vendor/inbox
+            /vendor/portfolio
             /admin/leads
+            /admin/notifications
+            /admin/vendor-applications
+            /ai-commander
             /my-weddings
             /my-weddings/shortlist
             /my-weddings/budget
@@ -176,3 +180,9 @@ jobs:
               console.log("PASS PWA manifest JSON and install metadata");
             });
           '
+          curl --fail --silent http://127.0.0.1:3000/sw.js >/dev/null
+          echo "PASS service worker asset"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-192.png >/dev/null
+          echo "PASS 192px install icon"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-512.png >/dev/null
+          echo "PASS 512px install icon"
