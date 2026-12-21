@@ -31,9 +31,19 @@ jobs:
             -e POSTGRES_PASSWORD=postgres \
             -p 54322:5432 \
             ghcr.io/supabase/postgres:17.12.0.009
-          for attempt in $(seq 1 30); do
-            if docker exec wedvira-pgtap pg_isready -U postgres -d postgres; then
-              exit 0
+          # Supabase's image may briefly accept connections during its
+          # first-run initialization, then restart PostgreSQL. Require three
+          # consecutive successful SQL probes before using the test database.
+          stable=0
+          for attempt in $(seq 1 60); do
+            if docker exec wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "select 1" >/dev/null 2>&1; then
+              stable=$((stable + 1))
+              if [ "$stable" -ge 3 ]; then
+                echo "PostgreSQL is accepting stable SQL connections."
+                exit 0
+              fi
+            else
+              stable=0
             fi
             sleep 2
           done
