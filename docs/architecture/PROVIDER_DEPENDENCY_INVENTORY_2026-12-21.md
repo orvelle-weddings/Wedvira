@@ -81,3 +81,32 @@ No webhook, database or provider settings were changed during this review.
 
 - The live `lead_pipeline_summary` view has `security_invoker=true`; direct SELECT is not granted to anon/authenticated and is granted to service_role.
 - A read-only privilege check found 16 application `SECURITY DEFINER` functions with EXECUTE denied to anon and authenticated. The founder provisioning function remains a separate sensitive recovery-export gap; this privilege result does not replace a controlled backup of its definition.
+
+
+## Official provider documentation cross-check (2026-12-21)
+
+### LeadSetu
+
+- Official developer docs describe webhook bodies as `{ id, event, at, data }` and the signature header as `X-LeadSetu-Signature: sha256=HMAC_SHA256(secret, raw body)`. The current Edge Function's raw-body HMAC check and `lead.created` event gate match that contract.
+- The same docs' CRM/Zapier example refers to `data.lead.title`, `data.lead.email`, and `data.lead.phone`. Current WEDVIRA mapping accepts name fields `full_name`, `name`, and `customer_name`, but does not accept `title`. This is a confirmed payload-mapping gap for that documented shape; do not claim LeadSetu is integration-ready until a reviewed mapping change is tested.
+- WEDVIRA also requires an explicit `consent_to_contact=true` or `wedvira_contact_consent=true`. The public LeadSetu webhook docs do not establish that either field is included by default. Do not weaken the consent requirement. Configure a documented/custom consent field or an upstream consent gate and test it before enabling the event.
+- Provider reference: https://leadsetu.io/developers
+
+### NeoDove
+
+- Official webhook docs confirm outgoing webhook events and allow configuring a destination URL. Workflow webhook docs explicitly describe selecting headers and JSON payload format, so a custom `x-wedvira-key` header is supported by the documented workflow-send-webhook feature.
+- The docs do not specify a universal outgoing payload field contract. Configure custom JSON fields to match WEDVIRA's expected `name`, `mobile` (or `phone`), `email`, stable event/lead ID, and explicit consent flag. Add the `x-wedvira-key` header with the integration token configured in WEDVIRA.
+- Do not confuse NeoDove's separate inbound Custom Integration endpoint with WEDVIRA's outgoing webhook receiver.
+- Provider references: https://docs.neodove.com/admin-portal/integrations/webhook and https://docs.neodove.com/admin-portal/workflows/workflow-send-webhook-functionality
+
+### Required pre-production acceptance test
+
+Use synthetic data only. For each provider:
+1. Send a valid event with explicit contact consent and a stable unique event ID.
+2. Confirm exactly one WEDVIRA lead and one processed event are created.
+3. Replay the exact same event ID and confirm the response reports duplicate without creating another lead.
+4. Send an invalid signature/token and confirm rejection.
+5. Send an event without explicit consent and confirm rejection with no lead created.
+6. Confirm the integration's `last_received_at` updates only after a successful accepted event.
+
+These are readiness criteria, not tests already completed. No provider credentials were retrieved or changed, and no live webhook was sent during this review.
