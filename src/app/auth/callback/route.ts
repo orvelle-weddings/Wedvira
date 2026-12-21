@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
   const type = url.searchParams.get("type") as EmailOtpType | null;
   const requestedNext = url.searchParams.get("next") ?? "/my-weddings";
   let next = "/my-weddings";
-  if (requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\")) {
+  if (requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes(String.fromCharCode(92))) {
     try {
       const candidate = new URL(requestedNext, url.origin);
       if (candidate.origin === url.origin) next = `${candidate.pathname}${candidate.search}${candidate.hash}`;
