@@ -61,12 +61,24 @@ declare
   v_lead public.lead_inquiries%rowtype;
   v_handoff public.lead_vendor_handoffs%rowtype;
   v_wedvira_org_id uuid;
+  v_vendor_id uuid;
 begin
   select id into v_wedvira_org_id
     from public.organizations
-   where slug = 'wedvira' and status = 'active';
+   where slug = 'wedvira' and status = 'active' and organization_type = 'platform';
   if v_wedvira_org_id is null then
     raise exception 'WEDVIRA workspace unavailable';
+  end if;
+
+  -- Defense in depth: the Edge Function checks the caller too, but the
+  -- privileged RPC independently verifies the actor's WEDVIRA membership.
+  if p_actor_id is null or not exists (
+    select 1 from public.organization_members m
+     where m.organization_id = v_wedvira_org_id
+       and m.user_id = p_actor_id
+       and m.role in ('owner', 'admin', 'manager')
+  ) then
+    raise exception 'Admin access required';
   end if;
 
   select * into v_lead
@@ -79,15 +91,18 @@ begin
   if v_lead.consent_to_share is distinct from true then
     raise exception 'Customer vendor-sharing consent is required';
   end if;
-  if not exists (
-    select 1
-      from public.vendor_profiles vp
-      join public.organizations o on o.id = vp.organization_id
-     where vp.id = p_vendor_id
-       and vp.verification_status = 'verified'
-       and vp.is_published = true
-       and o.status = 'active'
-  ) then
+  -- Lock the vendor profile and organization while checking eligibility,
+  -- so an unpublish/deactivation cannot race the handoff creation.
+  select vp.id into v_vendor_id
+    from public.vendor_profiles vp
+    join public.organizations o on o.id = vp.organization_id
+   where vp.id = p_vendor_id
+     and vp.verification_status = 'verified'
+     and vp.is_published = true
+     and o.status = 'active'
+     and o.organization_type = 'vendor'
+   for share of vp, o;
+  if v_vendor_id is null then
     raise exception 'Vendor must be active, verified and published';
   end if;
   if not exists (
