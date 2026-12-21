@@ -64,3 +64,17 @@ A read-only live project audit was run after the CI verification:
 - The linter also reports unused indexes. Do not drop them based only on low/zero usage during an early-stage workload; re-evaluate after representative production traffic.
 
 This audit was read-only. No production schema, policies, Auth settings, data, or provider configuration were changed.
+
+
+## Lead webhook adapter review (2026-12-21)
+
+Read-only source and live-state review of `lead-source-webhook`:
+
+- LeadSetu requests are checked using HMAC-SHA256 over the raw request body and the `x-leadsetu-signature: sha256=<hex>` header. The configured `LEADSETU_WEBHOOK_SECRET` is required; absence fails closed with HTTP 503.
+- NeoDove requests are authenticated by SHA-256 hashing `x-wedvira-key` and matching an active integration token hash. The raw token is not stored by the function.
+- Both flows require a stable external event/lead ID, validate core name/phone fields, and require explicit `consent_to_contact=true` before lead creation.
+- The database has a unique index on `(integration_id, external_event_id)`, supporting duplicate-event detection per integration.
+- Live database check still shows both integrations active but no received events, no processed events, and null `last_received_at`. Therefore authentication, payload mapping, consent behavior, duplicate replay and real vendor delivery remain unproven in production.
+- A real provider test should use a synthetic lead and explicit test consent, then replay the exact same event ID. Verify one canonical lead only, duplicate response, event status, and integration timestamp. Do not use real customer personal data for initial tests.
+
+No webhook, database or provider settings were changed during this review.
