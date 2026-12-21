@@ -5,8 +5,9 @@ import { getSupabase } from "@/lib/supabase";
 
 type Enquiry = { enquiry_id:string; status:string; assigned_at:string; enquiries:{id:string;subject:string;message:string;status:string;created_at:string;wedding_projects:{title:string;event_date:string|null;city:string|null;guest_count:number|null;budget_min:number|null;budget_max:number|null;currency:string}} };
 type Quote = { id:string; enquiry_id:string; version:number; amount:number; currency:string; status:string; valid_until:string|null; created_at:string };
+type SharedLead = { id:string; full_name:string; phone:string; email:string|null; city:string|null; event_date:string|null; guest_count:number|null; budget_min:number|null; budget_max:number|null; currency_code:string; categories:string[]; message:string|null; created_at:string };
 export default function VendorInboxPage(){
- const [rows,setRows]=useState<Enquiry[]>([]),[quotes,setQuotes]=useState<Quote[]>([]);
+ const [rows,setRows]=useState<Enquiry[]>([]),[quotes,setQuotes]=useState<Quote[]>([]),[sharedLeads,setSharedLeads]=useState<SharedLead[]>([]);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [amount,setAmount]=useState<Record<string,string>>({}),[scope,setScope]=useState<Record<string,string>>({}),[exclusions,setExclusions]=useState<Record<string,string>>({}),[valid,setValid]=useState<Record<string,string>>({});
  const load=useCallback(async()=>{
@@ -14,7 +15,9 @@ export default function VendorInboxPage(){
   setLoading(true);setError("");
   const {data,error:e}=await db.functions.invoke("vendor-submit-quote",{method:"GET"});
   if(e||data?.error){setError(data?.error||e?.message||"Could not load vendor enquiries.");setLoading(false);return;}
-  setRows(data.enquiries||[]);setQuotes(data.quotes||[]);setLoading(false);
+  const {data:shared,error:sharedError}=await db.functions.invoke("vendor-lead-inbox",{method:"GET"});
+  if(sharedError||shared?.error){setError(shared?.error||sharedError?.message||"Could not load consented WEDVIRA leads.");setLoading(false);return;}
+  setRows(data.enquiries||[]);setQuotes(data.quotes||[]);setSharedLeads(shared.leads||[]);setLoading(false);
  },[]);
  useEffect(()=>{void load()},[load]);
  async function submit(id:string){
@@ -31,6 +34,16 @@ export default function VendorInboxPage(){
   <div className="eyebrow"><Inbox size={14}/> VENDOR LEAD INBOX</div><h1>Your next booking<br/><em>starts here.</em></h1><p>Review enquiries assigned to your verified vendor profile and send clear, itemized quotes.</p>
   <div style={{display:"flex",justifyContent:"flex-end",margin:"18px 0"}}><button onClick={()=>void load()} disabled={loading} style={{display:"inline-flex",alignItems:"center",gap:8}}><RefreshCw size={15}/> Refresh</button></div>
   {error&&<p role="alert" style={{padding:12,border:"1px solid #a66",borderRadius:10}}>{error}</p>}{notice&&<p role="status">{notice}</p>}
+  {!loading&&sharedLeads.length>0&&<section style={{display:"grid",gap:12,marginBottom:18}}>
+   <div><div className="eyebrow">WEDVIRA CONSENTED LEADS</div><h2 style={{margin:"6px 0"}}>New shared enquiries</h2><p>These customers explicitly agreed to share their enquiry details with matched vendors.</p></div>
+   {sharedLeads.map(lead=><article key={lead.id} className="workspace-card" style={{textAlign:"left",display:"grid",gap:9}}>
+    <div><div className="eyebrow">{lead.city||"Wedding enquiry"} · {new Date(lead.created_at).toLocaleDateString("en-IN")}</div><h2 style={{margin:"5px 0"}}>{lead.full_name}</h2></div>
+    <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:13}}><span>Phone: <a href={"tel:"+lead.phone}>{lead.phone}</a></span>{lead.email&&<span>Email: <a href={"mailto:"+lead.email}>{lead.email}</a></span>}</div>
+    <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:13,opacity:.85}}>{lead.event_date&&<span>Event: {lead.event_date}</span>}{lead.guest_count&&<span>Guests: {lead.guest_count}</span>}{lead.budget_min!=null&&<span>Budget: {money(Number(lead.budget_min))} – {money(Number(lead.budget_max??lead.budget_min))}</span>}</div>
+    {lead.categories?.length>0&&<p style={{fontSize:13,margin:0}}>Services: {lead.categories.join(", ")}</p>}
+    {lead.message&&<p style={{whiteSpace:"pre-wrap",fontSize:13,margin:0}}>{lead.message}</p>}
+   </article>)}
+  </section>}
   {loading?<div className="workspace-card">Loading enquiries…</div>:rows.length===0?<div className="workspace-card"><Inbox size={28}/><h2>No assigned enquiries yet</h2><p>When a couple sends an enquiry that matches your published vendor profile, it will appear here.</p></div>:<div style={{display:"grid",gap:16}}>
    {rows.map(row=>{const e=row.enquiries,p=e.wedding_projects,q=quotes.filter(x=>x.enquiry_id===row.enquiry_id);return <article key={row.enquiry_id} className="workspace-card" style={{textAlign:"left",display:"grid",gap:12}}>
     <div><div className="eyebrow">{p.city||"Wedding enquiry"} · {new Date(e.created_at).toLocaleDateString("en-IN")}</div><h2 style={{margin:"6px 0"}}>{e.subject||p.title}</h2><p style={{whiteSpace:"pre-wrap"}}>{e.message}</p></div>
