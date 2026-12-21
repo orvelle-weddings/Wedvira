@@ -10,9 +10,7 @@ At the last live database check, both had `last_received_at = NULL` and no `lead
 
 ## Important: use n8n as the provider adapter
 
-The WEDVIRA receiver requires a provider-specific `x-wedvira-key` header. LeadSetu's documented webhook delivery instead signs the raw request body with `X-LeadSetu-Signature: sha256=<HMAC-SHA256>`. NeoDove's documented webhook setup asks for a destination URL and events; its public instructions do not document a configurable custom header or signature.
-
-Therefore, **do not point either provider directly at the WEDVIRA receiver unless its account UI explicitly supports the required authentication header**. Use separate n8n inbound workflows to authenticate/validate each source, normalize its payload, then forward it to WEDVIRA with the appropriate outbound key.
+The receiver supports two authenticated paths: direct LeadSetu delivery with `X-LeadSetu-Signature` (HMAC-SHA256 over the exact raw body), or an adapter such as n8n forwarding a normalized payload with the provider-specific `x-wedvira-key`. NeoDove public setup instructions do not document a configurable custom header or signature, so use n8n as its inbound adapter. For LeadSetu, direct HMAC delivery is supported; use n8n when field normalization is needed. The adapter must verify the original LeadSetu HMAC before forwarding and must keep the WEDVIRA integration key in n8n credentials.
 
 ## WEDVIRA receiver
 
