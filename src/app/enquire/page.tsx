@@ -2,8 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, HeartHandshake } from "lucide-react";
-
-const categories = ["Photography", "Videography", "Venue", "Wedding Planning", "Decor & Flowers", "Catering", "Makeup & Hair", "Bridal Wear", "Groom Wear", "Mehendi", "Music & Entertainment", "Invitations", "Jewellery"];
+import { normalizeWeddingCategory, WEDVIRA_CATEGORIES } from "@/lib/wedvira-categories";
 
 export default function EnquiryPage() {
   const [name,setName]=useState("");
@@ -15,7 +14,7 @@ export default function EnquiryPage() {
   const [budget,setBudget]=useState("");
   const [selected,setSelected]=useState<string[]>([]);
   const [vendorContext,setVendorContext]=useState("");
-  useEffect(()=>{const params=new URLSearchParams(window.location.search);const category=params.get("category");const vendor=params.get("vendor");if(category)setSelected([category]);if(vendor)setVendorContext(vendor);},[]);
+  useEffect(()=>{const params=new URLSearchParams(window.location.search);const category=params.get("category");const vendor=params.get("vendor");if(category)setSelected([normalizeWeddingCategory(category)]);if(vendor)setVendorContext(vendor);},[]);
   const [message,setMessage]=useState("");
   const [consent,setConsent]=useState(false);
   const [consentToShare,setConsentToShare]=useState(false);
@@ -74,7 +73,7 @@ export default function EnquiryPage() {
         <label>Expected guests<input type="number" min="1" max="100000" value={guests} onChange={e=>setGuests(e.target.value)} placeholder="e.g. 300"/></label>
         <label>Approximate total budget (₹)<input type="number" min="0" value={budget} onChange={e=>setBudget(e.target.value)} placeholder="e.g. 1000000"/></label>
         {vendorContext&&<p className="eyebrow">ENQUIRY ABOUT: {vendorContext}</p>}
-        <div><strong>What services do you need?</strong><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>{categories.map(c=><button type="button" key={c} onClick={()=>toggleCategory(c)} aria-pressed={selected.includes(c)} style={{border:"1px solid #a99b86",borderRadius:22,padding:"8px 12px",background:selected.includes(c)?"#e8dfd0":"transparent",color:selected.includes(c)?"#182338":"inherit"}}>{c}</button>)}</div></div>
+        <div><strong>What services do you need?</strong><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}>{WEDVIRA_CATEGORIES.filter(c=>c.id!=="other").map(c=><button type="button" key={c.id} onClick={()=>toggleCategory(c.id)} aria-pressed={selected.includes(c.id)} style={{border:"1px solid #a99b86",borderRadius:22,padding:"8px 12px",background:selected.includes(c.id)?"#e8dfd0":"transparent",color:selected.includes(c.id)?"#182338":"inherit"}}>{c.label}</button>)}</div></div>
         <label>Anything else we should know?<textarea rows={4} maxLength={3000} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Share your preferences or requirements"/></label>
         <label style={{position:"absolute",left:"-10000px"}} aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label>
         <label style={{display:"flex",alignItems:"flex-start",gap:10}}><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required style={{width:18,height:18,marginTop:3}}/><span>I agree that WEDVIRA may contact me about this enquiry. My details will only be shared with vendors if I separately agree.</span></label>
