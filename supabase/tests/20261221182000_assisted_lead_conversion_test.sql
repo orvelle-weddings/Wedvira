@@ -69,7 +69,7 @@ values
 set local role service_role;
 select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000005"}',true);
 select throws_ok(
-  $select public.convert_consented_lead('40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001')$,
+  $$select public.convert_consented_lead('40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001')$$,
   'P0001','service_role_required','RPC rejects a non-service-role JWT even when called from a privileged SQL role'
 );
 select set_config('request.jwt.claims','{"role":"service_role"}',true);
