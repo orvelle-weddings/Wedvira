@@ -65,7 +65,12 @@ jobs:
       - name: Apply assisted lead conversion migration to isolated database
         run: |
           docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
-            < supabase/migrations/20261221182000_assisted_lead_conversion.sql
+            < supabase/migrations/20261221182211_assisted_lead_conversion.sql
+
+      - name: Apply lead conversion audit indexes to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261221182237_index_lead_conversion_audit_fks.sql
 
       - name: Run 15 pgTAP database assertions
         run: |
@@ -82,7 +87,7 @@ jobs:
             exit 1
           fi
 
-            - name: Run 38 assisted lead conversion database assertions
+      - name: Run 38 assisted lead conversion database assertions
         run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/20261221182000_assisted_lead_conversion_test.sql)
@@ -97,7 +102,7 @@ jobs:
             exit 1
           fi
 
-- name: Stop isolated PostgreSQL test database
+      - name: Stop isolated PostgreSQL test database
         if: always()
         run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
 
