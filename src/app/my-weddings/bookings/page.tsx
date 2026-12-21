@@ -30,6 +30,8 @@ export default function CustomerBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState("");
+  const [busy, setBusy] = useState("");
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
     const db = getSupabase();
@@ -54,6 +56,24 @@ export default function CustomerBookingsPage() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+  async function cancelBooking(booking: Booking) {
+    if (!window.confirm(`Cancel booking ${booking.booking_reference}? This will notify the vendor.`)) return;
+    const db = getSupabase();
+    if (!db) return;
+    setBusy(booking.id); setError(""); setNotice("");
+    const { data, error: cancelError } = await db.functions.invoke("advance-booking-status", {
+      body: { booking_id: booking.id, action: "customer_cancel" },
+    });
+    if (cancelError || data?.error) {
+      setError(data?.error || cancelError?.message || "Could not cancel this booking.");
+      setBusy("");
+      return;
+    }
+    setNotice(`Booking ${booking.booking_reference} has been cancelled.`);
+    setBusy("");
+    await load();
+  }
+
   const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
   return <main className="workspace">
@@ -65,6 +85,7 @@ export default function CustomerBookingsPage() {
       <div style={{ display: "flex", justifyContent: "flex-end", margin: "18px 0" }}>
         <button onClick={() => void load()} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><RefreshCw size={15}/> Refresh</button>
       </div>
+      {notice && <p role="status">{notice}</p>}
       {error && <p role="alert" style={{ padding: 12, border: "1px solid #a66", borderRadius: 10 }}>{error}</p>}
       {loading ? <div className="workspace-card">Loading your bookings…</div> : bookings.length === 0 ?
         <div className="workspace-card"><Store size={28}/><h2>No bookings yet</h2><p>When you accept a vendor quote, your booking request and reference will appear here.</p><a href="/my-weddings/quotes">Review vendor quotes →</a></div> :
@@ -82,6 +103,9 @@ export default function CustomerBookingsPage() {
                 {booking.event_date && <span><CalendarDays size={14} style={{ verticalAlign: "middle" }}/> {dateLabel(booking.event_date)}</span>}
                 {booking.project?.city && <span>{booking.project.city}</span>}
               </div>
+              {["requested", "confirmed"].includes(booking.status) && <button type="button" disabled={busy === booking.id} onClick={() => void cancelBooking(booking)} style={{ justifySelf: "start" }}>
+                {busy === booking.id ? "Cancelling…" : "Cancel booking"}
+              </button>}
               <button type="button" onClick={() => setExpanded(current => current === booking.id ? "" : booking.id)} style={{ justifySelf: "start" }}>
                 {expanded === booking.id ? "Hide activity" : "View booking activity"}
               </button>
