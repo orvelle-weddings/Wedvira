@@ -25,6 +25,7 @@ export default function Home() {
       const supabase=getSupabase();
       if (!supabase) {
         setMessage("WEDVIRA is being connected. Please check back shortly.");
+        setLoading(false);
         return;
       }
       const {data:{user},error}=await supabase.auth.getUser();
