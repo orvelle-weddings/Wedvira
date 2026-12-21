@@ -104,7 +104,7 @@ export default function AdminNotificationsPage() {
             {item.last_error && <div style={{ background: "#fff8e8", color: "#76551b", borderRadius: 8, padding: 10, fontSize: 12, overflowWrap: "anywhere" }}>Last error: {item.last_error}</div>}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <span style={{ color: "#8a94a5", fontSize: 11 }}>Job ID {item.id}{item.lead_id ? " · Lead " + item.lead_id : ""}</span>
-              {["failed", "skipped"].includes(item.status) && <button type="button" onClick={() => void retry(item.id)} disabled={retrying === item.id} style={{ display: "inline-flex", alignItems: "center", gap: 7, border: "1px solid #d8dde5", background: "white", borderRadius: 8, padding: "8px 11px", color: "#25334a" }}><RotateCcw size={14}/>{retrying === item.id ? "Queuing…" : "Queue retry"}</button>}
+              {["failed", "partial", "skipped"].includes(item.status) && <button type="button" onClick={() => void retry(item.id)} disabled={retrying === item.id} style={{ display: "inline-flex", alignItems: "center", gap: 7, border: "1px solid #d8dde5", background: "white", borderRadius: 8, padding: "8px 11px", color: "#25334a" }}><RotateCcw size={14}/>{retrying === item.id ? "Queuing…" : "Queue retry"}</button>}
             </div>
           </article>)}
         </div>}
