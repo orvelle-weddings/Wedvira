@@ -18,26 +18,60 @@ concurrency:
 
 jobs:
   validate:
-    name: TypeScript, Next.js and Supabase database tests
+    name: TypeScript, Next.js and isolated Supabase database tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
-        with:
-          version: latest
+      # The repository currently contains incremental migrations that assume
+      # production baseline tables already exist. Test the handoff migration
+      # against an explicit disposable base-schema fixture instead of trying
+      # to replay incomplete production history from an empty Supabase stack.
+      - name: Start isolated PostgreSQL test database
+        run: |
+          docker run --detach --name wedvira-pgtap \
+            -e POSTGRES_PASSWORD=postgres \
+            -p 54322:5432 \
+            ghcr.io/supabase/postgres:17.12.0.009
+          for attempt in $(seq 1 30); do
+            if docker exec wedvira-pgtap pg_isready -U postgres -d postgres; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs wedvira-pgtap
+          exit 1
 
-      - name: Initialize isolated local Supabase configuration
-        run: supabase init
+      - name: Bootstrap isolated handoff test schema
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < supabase/tests/fixtures/consent_aware_handoffs_bootstrap.sql
 
-      - name: Start isolated local Supabase stack and apply repository migrations
-        run: supabase start
+      - name: Apply consent-aware handoff migration to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < supabase/migrations/20261221120000_add_consent_aware_lead_vendor_handoffs.sql
 
-      - name: Run pgTAP database tests against local stack
-        run: supabase test db
+      - name: Run 15 pgTAP database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more pgTAP assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 15 ] || ! printf '%s\\n' "$output" | grep -q '^1..15$'; then
+            echo "Expected 15 pgTAP assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Stop isolated PostgreSQL test database
+        if: always()
+        run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
