@@ -66,7 +66,7 @@ export default function VendorOnboarding() {
           <h2>Application received</h2>
           <p>Your vendor application is currently <strong>{status.replace("_"," ")}</strong>. The WEDVIRA team will review the details before your public profile is activated.</p>
           <p style={{fontSize:13,opacity:.8}}>If your application details need correction, contact the WEDVIRA team. You cannot submit a duplicate application while this one is active.</p>
-          {status === "approved" ? <a href="/vendor/portfolio" style={{display:"inline-flex",marginTop:12}}>Manage portfolio photos →</a> : null}
+          {status === "approved" ? <div style={{display:"flex",gap:16,flexWrap:"wrap",marginTop:12}}><a href="/vendor/portfolio">Manage portfolio photos →</a><a href="/vendor/inbox">Open enquiry inbox →</a></div> : null}
         </div>
       ):(
         <form onSubmit={submit} className="workspace-card" style={{display:"grid",gap:14,textAlign:"left"}}>
