@@ -44,8 +44,7 @@ export default function EnquiryPage() {
           full_name:name.trim(),phone:phone.trim(),email:email.trim()||null,city:city.trim()||null,
           event_date:date||null,guest_count:guests?Number(guests):null,
           budget_max:budget?Number(budget):null,categories:selected,
-          event_types:["Wedding"],message:[vendorContext?`Customer is enquiring about: ${vendorContext}`:"",message.trim()].filter(Boolean).join("\
-")||null,
+          event_types:["Wedding"],message:[vendorContext?`Customer is enquiring about: ${vendorContext}`:"",message.trim()].filter(Boolean).join("\n")||null,
           source:"wedvira_mobile_web",coordination_mode:"wedvira_assist",
           consent_to_contact:consent,consent_to_share:consentToShare,website
         })
