@@ -13,6 +13,7 @@ export default function WeddingBudgetPage(){
  const [projects,setProjects]=useState<Project[]>([]),[projectId,setProjectId]=useState(""),[items,setItems]=useState<BudgetItem[]>([]);
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[showForm,setShowForm]=useState(false),[removing,setRemoving]=useState("");
  const [title,setTitle]=useState(""),[category,setCategory]=useState("Venue"),[estimate,setEstimate]=useState(""),[actual,setActual]=useState(""),[status,setStatus]=useState<"planned"|"booked"|"paid">("planned"),[notes,setNotes]=useState("");
+ const [actualDrafts,setActualDrafts]=useState<Record<string,string>>({}),[updatingActual,setUpdatingActual]=useState("");
  const loadProjects=useCallback(async()=>{
   if(!db){setError("WEDVIRA connection is unavailable.");setLoading(false);return;}
   const {data:auth}=await db.auth.getUser();if(!auth.user){window.location.href="/login?next=/my-weddings/budget";return;}
@@ -39,6 +40,13 @@ export default function WeddingBudgetPage(){
  async function updateStatus(item:BudgetItem,next:"planned"|"booked"|"paid"){
   if(!db)return;const {error:e}=await (db as any).from("wedding_budget_items").update({status:next,updated_at:new Date().toISOString()}).eq("id",item.id);
   if(e){setError("Could not update this item.");return;}setItems(current=>current.map(x=>x.id===item.id?{...x,status:next}:x));
+ }
+ async function updateActualAmount(item:BudgetItem){
+  if(!db)return;const raw=actualDrafts[item.id]??(item.actual_amount===null?"":String(item.actual_amount));const amount=raw.trim()===""?null:Number(raw);
+  if(amount!==null&&(!Number.isFinite(amount)||amount<0)){setError("Enter a valid actual amount.");return;}
+  setUpdatingActual(item.id);const {error:e}=await (db as any).from("wedding_budget_items").update({actual_amount:amount,updated_at:new Date().toISOString()}).eq("id",item.id);
+  if(e)setError("Could not update the actual amount.");else{setItems(current=>current.map(x=>x.id===item.id?{...x,actual_amount:amount}:x));setActualDrafts(current=>({...current,[item.id]:amount===null?"":String(amount)}));}
+  setUpdatingActual("");
  }
  async function removeItem(id:string){
   if(!db)return;setRemoving(id);const {error:e}=await (db as any).from("wedding_budget_items").delete().eq("id",id);
@@ -67,7 +75,7 @@ export default function WeddingBudgetPage(){
    </form>}
    {items.length===0?<div className="workspace-card"><IndianRupee size={26}/><h3>No budget items yet</h3><p>Add your first venue, catering or photography cost to start tracking.</p></div>:<div style={{display:"grid",gap:10}}>{items.map(item=><article key={item.id} className="workspace-card" style={{textAlign:"left",display:"grid",gap:9}}>
     <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"flex-start"}}><div><small>{item.category}</small><h3 style={{margin:"4px 0"}}>{item.title}</h3>{item.notes&&<p style={{margin:0,fontSize:12}}>{item.notes}</p>}</div><button type="button" aria-label={"Remove "+item.title} disabled={removing===item.id} onClick={()=>void removeItem(item.id)}><Trash2 size={15}/></button></div>
-    <div style={{display:"flex",gap:18,flexWrap:"wrap",fontSize:13}}><span>Estimate: <strong>{money(Number(item.estimated_amount))}</strong></span><span>Actual: <strong>{item.actual_amount===null?"Not entered":money(Number(item.actual_amount))}</strong></span></div>
+    <div style={{display:"flex",gap:18,flexWrap:"wrap",fontSize:13}}><span>Estimate: <strong>{money(Number(item.estimated_amount))}</strong></span><label style={{display:"flex",gap:6,alignItems:"center"}}>Actual (₹)<input aria-label={"Actual amount for "+item.title} type="number" min="0" step="1" value={actualDrafts[item.id]??(item.actual_amount===null?"":String(item.actual_amount))} onChange={e=>setActualDrafts(current=>({...current,[item.id]:e.target.value}))} placeholder="Not entered" style={{width:110}}/></label><button type="button" disabled={updatingActual===item.id} onClick={()=>void updateActualAmount(item)}>{updatingActual===item.id?"Saving…":"Save amount"}</button></div>
     <label style={{display:"flex",gap:8,alignItems:"center",fontSize:12}}>Status <select value={item.status} onChange={e=>void updateStatus(item,e.target.value as "planned"|"booked"|"paid")}><option value="planned">Planned</option><option value="booked">Booked</option><option value="paid">Paid</option></select></label>
    </article>)}</div>}
    <div style={{marginTop:18}}><button type="button" onClick={()=>void loadItems(projectId)} disabled={!projectId} style={{display:"inline-flex",gap:8,alignItems:"center"}}><RefreshCw size={14}/> Refresh budget</button></div>
