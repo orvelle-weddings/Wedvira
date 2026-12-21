@@ -2,19 +2,13 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Store } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
+import { normalizeWeddingCategory, WEDVIRA_CATEGORIES } from "@/lib/wedvira-categories";
 
-const categories = ["Photography","Videography","Venue","Wedding Planning","Decor & Flowers","Catering","Makeup & Hair","Bridal Wear","Groom Wear","Mehendi","Music & Entertainment","Invitations","Jewellery","Other"];
-const categoryValues: Record<string,string> = {
-  "Photography":"photography","Videography":"videography","Venue":"venue","Wedding Planning":"planner",
-  "Decor & Flowers":"decor","Catering":"catering","Makeup & Hair":"makeup","Bridal Wear":"other",
-  "Groom Wear":"other","Mehendi":"mehendi","Music & Entertainment":"music","Invitations":"other",
-  "Jewellery":"jewellery","Other":"other"
-};
 type ExistingApplication = { business_name: string | null; category: string | null; city: string | null; phone: string | null; portfolio_url: string | null; application_status: string | null };
 
 export default function VendorOnboarding() {
   const [business,setBusiness]=useState("");
-  const [category,setCategory]=useState("Photography");
+  const [category,setCategory]=useState("photography");
   const [city,setCity]=useState("");
   const [phone,setPhone]=useState("");
   const [portfolio,setPortfolio]=useState("");
@@ -36,7 +30,7 @@ export default function VendorOnboarding() {
       const {data:existingRaw,error:e}=await db.from("vendor_applications").select("business_name,category,city,phone,portfolio_url,application_status").eq("user_id",data.user.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
       const existing=existingRaw as unknown as ExistingApplication | null;
       if(e)setError(e.message);
-      if(existing){setBusiness(existing.business_name||"");const savedCategory=existing.category||"";const categoryLabel=savedCategory==="other"?"Other":categories.find(label=>categoryValues[label]===savedCategory)||"Other";setCategory(categoryLabel);setCity(existing.city||"");setPhone(existing.phone||"");setPortfolio(existing.portfolio_url||"");setStatus(existing.application_status||"pending");}
+      if(existing){setBusiness(existing.business_name||"");const savedCategory=existing.category||"";setCategory(normalizeWeddingCategory(savedCategory));setCity(existing.city||"");setPhone(existing.phone||"");setPortfolio(existing.portfolio_url||"");setStatus(existing.application_status||"pending");}
       setLoading(false);
     }
     void init();return()=>{alive=false;};
@@ -47,7 +41,7 @@ export default function VendorOnboarding() {
     setSaving(true);setError("");
     const {data,error:authError}=await db.auth.getUser();
     if(authError||!data.user){setError("Please sign in again and retry.");setSaving(false);return;}
-    const application={business_name:business.trim(),category:categoryValues[category]||"other",city:city.trim()||null,phone:phone.trim()||null,portfolio_url:portfolio.trim()||null};
+    const application={business_name:business.trim(),category,city:city.trim()||null,phone:phone.trim()||null,portfolio_url:portfolio.trim()||null};
     const {data:result,error:e1}=await db.functions.invoke("vendor-apply",{body:application});
     if(e1||result?.error||!result?.ok){setError(e1?.message||result?.error||"Could not submit your application.");setSaving(false);return;}
     setStatus(result.application?.application_status||"pending");setSaving(false);
@@ -72,7 +66,7 @@ export default function VendorOnboarding() {
         <form onSubmit={submit} className="workspace-card" style={{display:"grid",gap:14,textAlign:"left"}}>
           {status === "rejected" ? <p role="status">Your previous application was not approved. You can correct your details and submit a new application for review.</p> : null}
           <label>Business / brand name<input required maxLength={120} value={business} onChange={e=>setBusiness(e.target.value)} placeholder="Your business name"/></label>
-          <label>Main service category<select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+          <label>Main service category<select value={category} onChange={e=>setCategory(e.target.value)}>{WEDVIRA_CATEGORIES.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
           <label>City<input maxLength={100} value={city} onChange={e=>setCity(e.target.value)} placeholder="e.g. Mumbai"/></label>
           <label>Business phone<input type="tel" maxLength={24} value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Contact number"/></label>
           <label>Portfolio / website link<input type="url" maxLength={500} value={portfolio} onChange={e=>setPortfolio(e.target.value)} placeholder="https://…"/></label>
