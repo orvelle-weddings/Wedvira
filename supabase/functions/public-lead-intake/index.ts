@@ -5,7 +5,7 @@ const allowedOrigins = new Set(["https://www.wedvira.com","https://wedvira.com",
 const reply=(body:unknown,status:number,headers:Record<string,string>)=>new Response(JSON.stringify(body),{status,headers});
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")??"";
- const headers:Record<string,string>={"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
+ const headers:Record<string,string>={"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type, apikey","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
  if(allowedOrigins.has(origin))headers["Access-Control-Allow-Origin"]=origin;
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405,headers);
