@@ -31,23 +31,27 @@ Deno.serve(async (req: Request) => {
     const member=(members??[]).find((m:any)=>m.organizations?.organization_type==="vendor"&&m.organizations?.status==="active"&&["owner","admin","manager"].includes(m.role));
     if(!member) return reply({error:"Active vendor manager access required"},403,origin);
     const {data:vendor,error:vendorError}=await db.from("vendor_profiles")
-      .select("id,display_name,verification_status,is_published").eq("organization_id",member.organization_id).maybeSingle();
+      .select("id,display_name,verification_status,is_published,organizations!inner(organization_type,status)")
+      .eq("organization_id",member.organization_id).eq("verification_status","verified")
+      .eq("is_published",true).eq("organizations.organization_type","vendor")
+      .eq("organizations.status","active").maybeSingle();
     if(vendorError) throw vendorError;
-    if(!vendor||vendor.verification_status!=="verified"||vendor.is_published!==true) return reply({error:"Verified and published vendor profile required"},403,origin);
+    if(!vendor) return reply({error:"Verified and published vendor profile required"},403,origin);
+
+    // Fetch handoffs, vendor eligibility and current consented lead details in
+    // one PostgREST statement. This avoids a stale multi-query authorization
+    // window if consent is withdrawn or the vendor is unpublished mid-request.
     const {data:handoffs,error:handoffError}=await db.from("lead_vendor_handoffs")
-      .select("id,lead_id,status,created_at").eq("vendor_id",vendor.id).eq("status","active")
+      .select("id,lead_id,status,created_at,lead_inquiries!inner(id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,currency_code,categories,message,created_at,consent_to_share),vendor_profiles!inner(id,verification_status,is_published,organizations!inner(organization_type,status))")
+      .eq("vendor_id",vendor.id).eq("status","active")
+      .eq("lead_inquiries.consent_to_share",true)
+      .eq("vendor_profiles.verification_status","verified").eq("vendor_profiles.is_published",true)
+      .eq("vendor_profiles.organizations.organization_type","vendor")
+      .eq("vendor_profiles.organizations.status","active")
       .order("created_at",{ascending:false}).limit(100);
     if(handoffError) throw handoffError;
-    const ids=(handoffs??[]).map((h:any)=>h.lead_id);
-    if(!ids.length) return reply({ok:true,vendor,leads:[]},200,origin);
-    const {data:leads,error:leadError}=await db.from("lead_inquiries")
-      .select("id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,currency_code,categories,message,created_at,consent_to_share")
-      .in("id",ids).eq("consent_to_share",true)
-      .order("created_at",{ascending:false});
-    if(leadError) throw leadError;
-    const activeIds=new Set((handoffs??[]).map((h:any)=>h.lead_id));
-    const visible=(leads??[]).filter((lead:any)=>activeIds.has(lead.id));
-    return reply({ok:true,vendor,leads:visible},200,origin);
+    const leads=(handoffs??[]).map((handoff:any)=>handoff.lead_inquiries);
+    return reply({ok:true,vendor,leads},200,origin);
   } catch(error) {
     console.error("vendor-lead-inbox failed",error);
     return reply({error:"Unable to load shared enquiries"},500,origin);
