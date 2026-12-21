@@ -37,7 +37,7 @@ export default function VendorPortfolioPage() {
       const { data: auth } = await db.auth.getUser();
       if (!auth.user) { window.location.href = "/login?next=/vendor/portfolio"; return; }
       const { data: member, error: memberError } = await (db as any).from("organization_members")
-        .select("organization_id,organizations!inner(organization_type,status)")
+        .select("organization_id,role,organizations!inner(organization_type,status)")
         .eq("user_id", auth.user.id).eq("organizations.organization_type", "vendor")
         .eq("organizations.status", "active").limit(1).maybeSingle();
       if (!alive) return;
