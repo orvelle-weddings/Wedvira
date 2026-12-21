@@ -11,6 +11,15 @@
 - No customer-data export or isolated restore test has been completed.
 - No production restore, provider migration, paid branch, or new project has been created.
 
+## Last verified live inventory (2026-12-21)
+
+- PostgreSQL extensions: pg_cron 1.6.4, pg_net 0.20.4, pg_stat_statements 1.11, pgcrypto 1.3, plpgsql 1.0, supabase_vault 0.3.2, uuid-ossp 1.1.
+- cron.job exists but currently contains zero scheduled jobs.
+- vault.secrets exists but currently contains zero rows.
+- Storage bucket: wedding-cloud; private; 50 MiB maximum object size; allowed types are JPEG, PNG, WebP, PDF, DOCX and XLSX.
+- storage.objects currently contains zero objects.
+- LeadSetu and NeoDove integration records are marked active, but both last_received_at values are null and lead_source_events contains zero rows. Do not treat either source as live-tested until a real signed test event is received and replay/idempotency is verified.
+
 ## Step 1 — create a secure logical database export
 
 Run these commands on a trusted computer with Docker and the current Supabase CLI installed. Get the connection string from the Supabase Dashboard Connect dialog. Prefer the session pooler unless your network supports the direct connection. Do not paste it into chat, GitHub, screenshots, or shell history.
