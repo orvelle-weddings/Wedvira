@@ -31,6 +31,7 @@ const date = (value: string | null) => value ? new Date(value).toLocaleDateStrin
 
 export default function AdminLeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [summary, setSummary] = useState({ total: 0, new: 0, follow_ups_due: 0, received_today: 0 });
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("Loading secure CRM…");
@@ -56,6 +57,7 @@ export default function AdminLeadsPage() {
       return;
     }
     setLeads(Array.isArray(data.leads) ? data.leads : []);
+    setSummary({ total: Number(data.total ?? 0), new: Number(data.summary?.new ?? 0), follow_ups_due: Number(data.summary?.follow_ups_due ?? 0), received_today: Number(data.summary?.received_today ?? 0) });
     setLoading(false);
   }, []);
 
@@ -92,6 +94,10 @@ export default function AdminLeadsPage() {
         <div><div style={{ color: "#8b7046", letterSpacing: 2, fontSize: 11, fontWeight: 700 }}>PRIVATE WORKSPACE</div><h1 style={{ fontSize: 32, margin: "7px 0 4px" }}>Enquiry CRM</h1><p style={{ color: "#69758a", margin: 0 }}>Review incoming leads and verify vendor-sharing consent before any handoff.</p></div>
         <button onClick={() => void load()} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #d8dde5", background: "white", borderRadius: 10, padding: "11px 14px", color: "#25334a", cursor: "pointer" }}><RefreshCw size={15}/> Refresh</button>
       </header>
+
+      <section aria-label="Enquiry overview" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginBottom: 16 }}>
+        {[["Total enquiries",summary.total],["New enquiries",summary.new],["Follow-ups due",summary.follow_ups_due],["Received today",summary.received_today]].map(([label,value]) => <article key={String(label)} style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 14, padding: 16 }}><div style={{ color: "#69758a", fontSize: 12, fontWeight: 650 }}>{label}</div><div style={{ fontSize: 28, fontWeight: 750, marginTop: 5 }}>{loading ? "—" : Number(value).toLocaleString("en-IN")}</div></article>)}
+      </section>
 
       <section style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 16, padding: 16, marginBottom: 16 }}>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
