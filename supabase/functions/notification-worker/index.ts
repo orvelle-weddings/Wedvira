@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const origins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com"]);
 const json = (body: unknown, status=200, headers: Record<string,string>={}) =>
