@@ -78,12 +78,18 @@ Deno.serve(async (req: Request) => {
       .eq("lead_id",leadId).eq("vendor_id",vendorId).maybeSingle();
     if (matchError) throw matchError;
     if (!match) return reply({error:"Vendor is not in this lead's matching results. Refresh matching first."},409,origin);
-    const {data:handoff,error:upsertError} = await db.from("lead_vendor_handoffs").upsert({
-      lead_id:leadId,vendor_id:vendorId,status:"active",consent_verified_at:new Date().toISOString(),
-      created_by:auth.user.id,revoked_at:null
-    },{onConflict:"lead_id,vendor_id"}).select("id,lead_id,vendor_id,status,created_at").single();
-    if (upsertError) throw upsertError;
-    return reply({ok:true,handoff},201,origin);
+    // The database RPC locks the lead row and re-checks consent atomically,
+    // preventing a concurrent consent withdrawal from racing this handoff.
+    const {data:handoff,error:handoffError} = await db.rpc("create_lead_vendor_handoff",{
+      p_lead_id:leadId,p_vendor_id:vendorId,p_actor_id:auth.user.id
+    });
+    if (handoffError) {
+      if (handoffError.message?.includes("consent")) return reply({error:"Customer vendor-sharing consent is required"},403,origin);
+      if (handoffError.message?.includes("Vendor")) return reply({error:"Vendor is no longer eligible for handoff"},403,origin);
+      if (handoffError.message?.includes("matched")) return reply({error:"Vendor is not matched to this lead"},409,origin);
+      throw handoffError;
+    }
+    return reply({ok:true,handoff:Array.isArray(handoff)?handoff[0]:handoff},201,origin);
   } catch (error) {
     console.error("admin-lead-handoff failed",error);
     return reply({error:"Unable to process lead handoff"},500,origin);
