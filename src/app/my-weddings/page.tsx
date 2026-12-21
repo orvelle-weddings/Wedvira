@@ -30,6 +30,11 @@ export default function MyWeddings() {
   const [city, setCity] = useState("");
   const [guests, setGuests] = useState("");
   const [budget, setBudget] = useState("");
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskCategory, setTaskCategory] = useState("Planning");
+  const [taskDueDate, setTaskDueDate] = useState("");
+  const [savingTask, setSavingTask] = useState(false);
 
   const db = useMemo(() => getSupabase(), []);
   const loadProjects = useCallback(async (uid: string) => {
@@ -90,6 +95,19 @@ export default function MyWeddings() {
     if (taskError) setError("Wedding created. Your starter checklist could not be added: " + taskError.message);
   }
 
+  async function addTask(e: React.FormEvent) {
+    e.preventDefault();
+    if (!db || !selected || !userId || !taskTitle.trim()) return;
+    setSavingTask(true); setError("");
+    const { data, error: e1 } = await db.from("wedding_tasks").insert({
+      wedding_project_id: selected, title: taskTitle.trim(), category: taskCategory,
+      due_date: taskDueDate || null, created_by: userId, status: "todo",
+    } as never).select("id,title,category,status,due_date").single();
+    if (e1 || !data) { setError(e1?.message || "Could not add this task."); setSavingTask(false); return; }
+    setTasks(current => [...current, data as Task]);
+    setTaskTitle(""); setTaskDueDate(""); setTaskCategory("Planning"); setShowTaskForm(false); setSavingTask(false);
+  }
+
   async function toggleTask(task: Task) {
     if (!db) return;
     const next = task.status === "done" ? "todo" : "done";
@@ -147,7 +165,7 @@ export default function MyWeddings() {
             <h2>One step at a time.</h2>
             <p>Tick off each task as your plans come together.</p>
             {tasks.length===0 ? <p>Your checklist is empty.</p> : tasks.map(task=><button key={task.id} onClick={()=>void toggleTask(task)} style={{display:"flex",width:"100%",alignItems:"center",gap:12,textAlign:"left",background:"transparent",color:"inherit",border:"0",borderTop:"1px solid #817a70",borderRadius:0,padding:"14px 2px"}}>
-              {task.status==="done"?<Check size={19}/>:<Circle size={19}/>}<span style={{flex:1,textDecoration:task.status==="done"?"line-through":"none",opacity:task.status==="done"?.65:1}}>{task.title}</span><small>{task.category}</small>
+              {task.status==="done"?<Check size={19}/>:<Circle size={19}/>}<span style={{flex:1,textDecoration:task.status==="done"?"line-through":"none",opacity:task.status==="done"?.65:1}}>{task.title}{task.due_date && <small style={{display:"block",opacity:.7,marginTop:3}}>Due {new Date(task.due_date+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})}</small>}</span><small>{task.category}</small>
             </button>)}
           </div>
         </>}
