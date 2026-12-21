@@ -36,7 +36,7 @@ Deno.serve(async(req:Request)=>{
   if(!vendor) return reply({error:"Verified and published vendor profile required"},403,origin);
   if(req.method==="GET"){
    const {data:matches,error}=await db.from("enquiry_vendor_matches")
-    .select("enquiry_id,status,assigned_at,enquiries!inner(id,subject,message,status,created_at,wedding_projects!inner(title,event_date,city,venue_location,guest_count,budget_min,budget_max,currency))")
+    .select("enquiry_id,status,assigned_at,enquiries!inner(id,subject,message,categories,status,created_at,wedding_projects!inner(title,event_date,city,venue_location,guest_count,budget_min,budget_max,currency))")
     .eq("vendor_id",vendor.id).order("assigned_at",{ascending:false}).limit(100);
    if(error) throw error;
    const enquiryRecord=(value:any)=>Array.isArray(value)?value[0]:value;
