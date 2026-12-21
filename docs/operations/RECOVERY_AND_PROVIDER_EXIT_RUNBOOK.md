@@ -38,9 +38,9 @@ echo
 export SUPABASE_DB_URL
 
 # Current CLI reference uses --remote for an explicit database URL.
-supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/roles.sql --role-only
-supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/schema.sql
-supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/data.sql --use-copy --data-only \
+supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/roles.sql --role-only
+supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/schema.sql
+supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/data.sql --use-copy --data-only \
   -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
 
 unset SUPABASE_DB_URL
@@ -57,7 +57,7 @@ If WEDVIRA has custom policies or triggers attached to tables in auth or storage
 ~~~sh
 read -rsp "Supabase database connection string: " SUPABASE_DB_URL
 echo
-supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/auth_storage.sql --schema auth,storage
+supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/auth_storage.sql --schema auth,storage
 unset SUPABASE_DB_URL
 ~~~
 
@@ -129,3 +129,11 @@ Maintain at least two encrypted copies in separate owner-controlled locations, w
 - Current CLI pull reference: https://supabase.com/docs/reference/cli/supabase-pull
 
 **Recovery status:** Source backup and Docker CI verification are complete (latest GitHub CI run #131 passed, including portable Docker image build and runtime HTTP smoke test). Full database export, secure capture of the founder provisioning function, custom Auth/Storage policy review, cron/Vault preservation, and isolated restore are still outstanding. The Docker image has not yet been tested on an alternate owner-controlled host.
+
+## CLI command verification (2026-12-21)
+
+The database export commands in Step 1 were checked against the current official Supabase CLI reference and platform-to-self-hosted restore guide. The explicit connection-string flag is `--db-url` (not `--remote`); the commands above now use `--db-url "$SUPABASE_DB_URL"`. This is a documentation correction only. No database export was run and no production data or configuration was changed.
+
+Official references:
+- https://supabase.com/docs/reference/cli/supabase-db-dump
+- https://supabase.com/docs/guides/self-hosting/restore-from-platform
