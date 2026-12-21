@@ -13,7 +13,7 @@ const highlights = [
 
 export default function Home() {
   const [city,setCity] = useState("Mumbai");
-  const [category,setCategory] = useState("All services");
+  const [category,setCategory] = useState("All categories");
   const [query,setQuery] = useState("");
   const [mobileOpen,setMobileOpen] = useState(false);
   const [message,setMessage] = useState("");
@@ -21,11 +21,19 @@ export default function Home() {
   const options = useMemo(()=>categories.filter(x=>x.toLowerCase().includes(query.toLowerCase())),[query]);
   async function startPlanning() {
     setLoading(true); setMessage("");
-    const supabase=getSupabase();
-    if (!supabase) { setMessage("WEDVIRA is being connected. Please check back shortly."); setLoading(false); return; }
-    const {data:{user}}=await supabase.auth.getUser();
-    if (!user) { window.location.href="/login?next=/my-weddings"; return; }
-    window.location.href="/my-weddings";
+    try {
+      const supabase=getSupabase();
+      if (!supabase) {
+        setMessage("WEDVIRA is being connected. Please check back shortly.");
+        return;
+      }
+      const {data:{user},error}=await supabase.auth.getUser();
+      if (error) throw error;
+      window.location.href=user?"/my-weddings":"/login?next=/my-weddings";
+    } catch {
+      setMessage("We couldn't start your planning session. Please try again.");
+      setLoading(false);
+    }
   }
   return <main>
     <header className="topbar"><a className="brand" href="/" aria-label="WEDVIRA home"><span className="brand-mark">W</span><span>WEDVIRA<small>YOUR WEDDING, WELL PLANNED</small></span></a><nav className={mobileOpen?"nav nav-open":"nav"}><a href="#discover" onClick={()=>setMobileOpen(false)}>Explore vendors</a><a href="#how" onClick={()=>setMobileOpen(false)}>How it works</a><a href="/vendor/join">List your business</a><a href="/enquire">Get vendor matches</a><a href="/ai-commander">AI Commander</a><a href="/login" className="nav-login">Log in</a></nav><button className="mobile-menu" onClick={()=>setMobileOpen(!mobileOpen)} aria-label="Toggle menu">{mobileOpen?<X/>:<Menu/>}</button><a className="nav-cta" href="/login">Get started <ArrowRight size={15}/></a></header>
