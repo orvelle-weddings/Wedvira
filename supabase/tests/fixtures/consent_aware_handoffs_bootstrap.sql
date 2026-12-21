@@ -59,4 +59,82 @@ create table public.lead_vendor_matches (
 grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema auth to anon, authenticated, service_role;
 grant select on auth.users to anon, authenticated, service_role;
+
+-- Additional minimal schema required by the assisted lead-conversion migration.
+alter table auth.users
+  add column email text,
+  add column email_confirmed_at timestamptz;
+
+alter table public.organizations
+  add column service_city text,
+  add column service_areas text[] not null default '{}'::text[];
+
+alter table public.lead_inquiries
+  add column full_name text not null default 'Test lead',
+  add column email text,
+  add column status text not null default 'new',
+  add column consent_to_contact boolean not null default false,
+  add column currency_code text not null default 'INR',
+  add column event_date date,
+  add column city text,
+  add column guest_count integer,
+  add column budget_min numeric,
+  add column budget_max numeric,
+  add column categories text[] not null default '{}'::text[],
+  add column message text,
+  add column event_types text[] not null default '{}'::text[];
+
+alter table public.vendor_profiles
+  add column display_name text not null default 'Test vendor',
+  add column slug text not null default 'test-vendor',
+  add column primary_category text not null default 'Other',
+  add column categories text[] not null default '{}'::text[];
+
+create table public.wedding_projects (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid not null references auth.users(id) on delete cascade,
+  title text not null default 'My Wedding',
+  event_date date,
+  city text,
+  venue_location text,
+  guest_count integer,
+  budget_min numeric,
+  budget_max numeric,
+  currency char(3) not null default 'INR',
+  status text not null default 'planning',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (budget_min is null or budget_max is null or budget_max >= budget_min),
+  check (status in ('planning','enquiry','booked','completed','cancelled'))
+);
+
+create table public.enquiries (
+  id uuid primary key default gen_random_uuid(),
+  wedding_project_id uuid not null references public.wedding_projects(id) on delete cascade,
+  customer_id uuid not null references auth.users(id) on delete cascade,
+  subject text,
+  message text,
+  status text not null default 'new' check (status in ('new','matching','sent','responded','shortlisted','converted','closed')),
+  source text not null default 'website',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.enquiry_vendor_matches (
+  id uuid primary key default gen_random_uuid(),
+  enquiry_id uuid not null references public.enquiries(id) on delete cascade,
+  vendor_id uuid not null references public.vendor_profiles(id) on delete cascade,
+  status text not null default 'invited' check (status in ('invited','viewed','interested','declined','quoted','selected')),
+  assigned_at timestamptz not null default now(),
+  unique (enquiry_id, vendor_id)
+);
+
+create table public.vendor_services (
+  id uuid primary key default gen_random_uuid(),
+  vendor_id uuid not null references public.vendor_profiles(id) on delete cascade,
+  name text not null default 'Service',
+  category text not null,
+  is_active boolean not null default true
+);
+
 grant all privileges on all tables in schema public to service_role;
