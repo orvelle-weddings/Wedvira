@@ -110,6 +110,7 @@ export default function MyWeddings() {
       <div className="eyebrow"><Sparkles size={14}/> YOUR WEDDING SPACE</div>
       <h1>Let’s plan something<br/><em>unforgettable.</em></h1>
       <p>{ready ? (email ? "Signed in as " + email : "Your private planning space") : "Loading your wedding space…"}</p>
+      <p style={{marginTop:8}}><a href="/my-weddings/shortlist" style={{color:"#d7c5a3",textDecoration:"underline"}}>View your saved wedding vendors →</a></p>
       {error && <div role="alert" style={{margin:"18px 0",padding:"12px 16px",border:"1px solid #8b6a6a",borderRadius:12,color:"#f1caca"}}>{error}</div>}
       {!ready ? <div className="workspace-card"><Sparkles size={24}/><p>Preparing your wedding workspace…</p></div> : <>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,margin:"28px 0 14px",flexWrap:"wrap"}}>
