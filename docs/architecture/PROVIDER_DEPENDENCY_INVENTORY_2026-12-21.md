@@ -78,3 +78,6 @@ Read-only source and live-state review of `lead-source-webhook`:
 - A real provider test should use a synthetic lead and explicit test consent, then replay the exact same event ID. Verify one canonical lead only, duplicate response, event status, and integration timestamp. Do not use real customer personal data for initial tests.
 
 No webhook, database or provider settings were changed during this review.
+
+- The live `lead_pipeline_summary` view has `security_invoker=true`; direct SELECT is not granted to anon/authenticated and is granted to service_role.
+- A read-only privilege check found 16 application `SECURITY DEFINER` functions with EXECUTE denied to anon and authenticated. The founder provisioning function remains a separate sensitive recovery-export gap; this privilege result does not replace a controlled backup of its definition.
