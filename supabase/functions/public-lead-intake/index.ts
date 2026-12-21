@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { shouldRunVendorMatching } from "./consent.ts";
+import { normalizeWeddingCategories } from "../../../src/lib/wedvira-categories.ts";
 const allowedOrigins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-3kivwoe5q-jivman09-6872.vercel.app","https://wedvira-manpdwwbv-jivman09-6872.vercel.app","https://wedvira-b2oriarhp-jivman09-6872.vercel.app","https://wedvira-new.vercel.app","https://wedvira-new-jivman09-6872.vercel.app","https://wedvira-l1ospf7pa-jivman09-6872.vercel.app","https://wedvira-g4j046pnl-jivman09-6872.vercel.app"]);
 const reply=(body:unknown,status:number,headers:Record<string,string>)=>new Response(JSON.stringify(body),{status,headers});
 Deno.serve(async(req:Request)=>{
@@ -31,7 +32,7 @@ Deno.serve(async(req:Request)=>{
   if((guest_count!==null&&(!Number.isInteger(guest_count)||guest_count<1||guest_count>100000))||(budget_min!==null&&(!Number.isFinite(budget_min)||budget_min<0))||(budget_max!==null&&(!Number.isFinite(budget_max)||budget_max<0))||(budget_min!==null&&budget_max!==null&&budget_max<budget_min))return reply({error:"Please check guest count and budget values."},400,headers);
   const consent_to_contact=body.consent_to_contact===true;
   if(!consent_to_contact)return reply({error:"Please confirm that WEDVIRA may contact you about this enquiry."},400,headers);
-  const categories=Array.isArray(body.categories)?body.categories.slice(0,30).map(v=>String(v).trim().slice(0,80)).filter(v=>v.length>0):[];
+  const categories=Array.isArray(body.categories)?normalizeWeddingCategories(body.categories.slice(0,30).map(v=>String(v).slice(0,80))):[];
   const event_types=Array.isArray(body.event_types)?body.event_types.slice(0,15).map(v=>String(v).trim().slice(0,60)).filter(v=>v.length>0):[];
   const country_code=String(body.country_code??"IN").toUpperCase().slice(0,3);
   const currencyMap:Record<string,string>={IN:"INR",US:"USD",GB:"GBP",AE:"AED",CA:"CAD",AU:"AUD",SG:"SGD"};
@@ -77,7 +78,7 @@ Deno.serve(async(req:Request)=>{
     .eq("is_published",true).eq("verification_status","verified").eq("organizations.status","active");
    if(vendorError)throw vendorError;
    const norm=(v:unknown)=>String(v??"").trim().toLowerCase();
-   const requested=categories.map(norm).filter(Boolean),wantedCity=norm(city),currency=norm(currency_code||"INR");
+   const requested=categories,wantedCity=norm(city),currency=norm(currency_code||"INR");
    const ranked=(vendors??[]).map((v:any)=>{
     const services=(v.vendor_services??[]).filter((s:any)=>s.is_active);
     const vendorCats=[v.primary_category,...(v.categories??[]),...services.map((s:any)=>s.category)].map(norm).filter(Boolean);
