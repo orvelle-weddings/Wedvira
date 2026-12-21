@@ -303,3 +303,13 @@ At the end:
 - Main branch is the empty/base starting point and the implementation branch is 256 commits ahead, 0 behind at this checkpoint. No pull request or merge was created. Do not merge or change production routing without explicit release approval.
 - No production Supabase migrations, Edge Function deployments, data writes, DNS changes or domain cutover were performed.
 - Immediate next work: validate the lead/quote/customer journey against isolated synthetic records and reconcile remaining branch-only migrations/Edge Functions into a staged release checklist. Preserve the boundary between public CRM leads and authenticated customer enquiries; never expose public lead details to vendors without explicit sharing consent and a verified conversion path.
+
+
+## 2026-12-21 vendor booking live-backend reuse
+- Read-only production inspection confirmed existing ACTIVE Edge Functions: `vendor-respond-booking` v9 and `advance-booking-status` v4. Their backing SECURITY DEFINER RPCs are already live and enforce vendor manager membership, booking ownership, allowed status transitions, row locking and booking_events insertion in one transaction.
+- `vendor-respond-booking` GET returns bookings scoped to the signed-in vendor organization; POST supports requested → confirmed/declined. `advance-booking-status` supports confirmed → in_progress and in_progress → completed. The live RPCs record the event atomically with the status update, avoiding the separate-write consistency weakness in the newly drafted `vendor-update-booking-status` function.
+- Confirmed the live `booking_events_participant_read` RLS policy permits signed-in booking participants to read their own booking timeline; no broad read policy was added.
+- Updated `src/app/vendor/bookings/page.tsx` in commit `a1c4aa38c5389d3c2a334fe7edae26d90cc3a674` to reuse those already-deployed functions and the existing RLS-scoped timeline read. The page now maps vendor actions to the existing server RPCs instead of requiring a new Edge Function deployment.
+- This change is GitHub-branch-only until the website is deployed. The CI run for this exact commit had not appeared at checkpoint; do not claim it passed until observed.
+- No production writes, new migrations, Edge Function deployments or DNS changes were made. Supabase has no development branches available in this project, so a synthetic end-to-end booking test cannot safely be run against an isolated Supabase branch yet.
+- Next: verify CI for `a1c4aa38`, then inspect and test the couple-side booking view/cancellation and the vendor booking UI against a disposable staging environment. Keep production untouched until a reviewed release path is available.
