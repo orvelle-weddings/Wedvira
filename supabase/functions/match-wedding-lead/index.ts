@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requiresVendorSharingConsent } from "./consent.ts";
 
 const allowedOrigins = new Set([
   "https://www.wedvira.com",
@@ -57,6 +58,23 @@ Deno.serve(async (req: Request) => {
       .eq("id", leadId).eq("organization_id", org.id).maybeSingle();
     if (leadErr) throw leadErr;
     if (!lead) return json({ error: "Lead not found" }, 404, origin);
+
+    // Matching creates vendor assignments, so require explicit, current opt-in.
+    // If consent was withdrawn, remove any stale assignments before returning.
+    if (requiresVendorSharingConsent(lead.consent_to_share)) {
+      const { error: revokeErr } = await db.from("lead_vendor_matches").delete().eq("lead_id", lead.id);
+      if (revokeErr) throw revokeErr;
+      await db.from("lead_activities").insert({
+        lead_id: lead.id, actor_user_id: auth.user.id, activity_type: "updated",
+        description: "Vendor matching blocked because sharing consent is not active",
+        metadata: { matched_vendors: 0, requires_consent: true }
+      });
+      return json({
+        ok: true, lead_id: lead.id, matched_count: 0, matches: [],
+        requires_consent: true,
+        note: "Vendor sharing consent is required before matching."
+      }, 200, origin);
+    }
 
     const { data: vendors, error: vendorErr } = await db.from("vendor_profiles")
       .select("id,display_name,primary_category,categories,starting_price,currency,verification_status,is_published,organizations!inner(service_city,service_areas,status),vendor_services(id,name,category,price_from,price_to,currency,is_active)")
