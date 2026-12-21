@@ -225,5 +225,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Refresh lockfile for patched dependency overrides
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Audit locked dependencies
         run: npm audit --audit-level=high
