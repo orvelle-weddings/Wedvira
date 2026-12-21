@@ -45,3 +45,67 @@ after update of consent_to_share on public.lead_inquiries
 for each row
 when (new.consent_to_share is distinct from true)
 execute function public.revoke_lead_vendor_handoffs_without_consent();
+
+-- Serialize consent verification and handoff creation against consent withdrawal.
+create or replace function public.create_lead_vendor_handoff(
+  p_lead_id uuid,
+  p_vendor_id uuid,
+  p_actor_id uuid
+)
+returns table (id uuid, lead_id uuid, vendor_id uuid, status text, created_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_lead public.lead_inquiries%rowtype;
+  v_handoff public.lead_vendor_handoffs%rowtype;
+  v_wedvira_org_id uuid;
+begin
+  select id into v_wedvira_org_id
+    from public.organizations
+   where slug = 'wedvira' and status = 'active';
+  if v_wedvira_org_id is null then
+    raise exception 'WEDVIRA workspace unavailable';
+  end if;
+
+  select * into v_lead
+    from public.lead_inquiries
+   where id = p_lead_id and organization_id = v_wedvira_org_id
+   for update;
+  if not found then
+    raise exception 'Lead not found';
+  end if;
+  if v_lead.consent_to_share is distinct from true then
+    raise exception 'Customer vendor-sharing consent is required';
+  end if;
+  if not exists (
+    select 1
+      from public.vendor_profiles vp
+      join public.organizations o on o.id = vp.organization_id
+     where vp.id = p_vendor_id
+       and vp.verification_status = 'verified'
+       and vp.is_published = true
+       and o.status = 'active'
+  ) then
+    raise exception 'Vendor must be active, verified and published';
+  end if;
+  if not exists (
+    select 1 from public.lead_vendor_matches m
+     where m.lead_id = p_lead_id and m.vendor_id = p_vendor_id
+  ) then
+    raise exception 'Vendor is not matched to this lead';
+  end if;
+
+  insert into public.lead_vendor_handoffs (lead_id, vendor_id, status, consent_verified_at, created_by, revoked_at)
+  values (p_lead_id, p_vendor_id, 'active', now(), p_actor_id, null)
+  on conflict (lead_id, vendor_id) do update
+    set status = 'active', consent_verified_at = now(), created_by = excluded.created_by, revoked_at = null
+  returning * into v_handoff;
+
+  return query select v_handoff.id, v_handoff.lead_id, v_handoff.vendor_id, v_handoff.status, v_handoff.created_at;
+end;
+$$;
+
+revoke all on function public.create_lead_vendor_handoff(uuid, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.create_lead_vendor_handoff(uuid, uuid, uuid) to service_role;
