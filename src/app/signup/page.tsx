@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useSearchParams } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
 import { ArrowLeft, ArrowRight, Mail, LockKeyhole, UserRound } from "lucide-react";
 
@@ -12,7 +11,6 @@ function safeNextPath(value: string | null) {
 }
 
 export default function SignupPage() {
-  const params = useSearchParams();
   const [name,setName]=useState("");
   const [email,setEmail]=useState("");
   const [password,setPassword]=useState("");
@@ -25,7 +23,7 @@ export default function SignupPage() {
     const db=getSupabase();
     if(!db){setNotice("Registration is temporarily unavailable. Please try again shortly.");setBusy(false);return;}
     try {
-      const next=safeNextPath(params.get("next"));
+      const next=safeNextPath(new URLSearchParams(window.location.search).get("next"));
       const emailRedirectTo=new URL("/auth/callback?next="+encodeURIComponent(next),window.location.origin).toString();
       const {data,error}=await db.auth.signUp({
         email:email.trim(),
@@ -48,7 +46,7 @@ export default function SignupPage() {
       <h1>Begin your<br/><em>story here.</em></h1>
       {success ? <>
         <p role="status">Check your email for the confirmation link. After confirming, you can sign in and continue.</p>
-        <a href={"/login?next="+encodeURIComponent(safeNextPath(params.get("next")))}>Go to sign in <ArrowRight size={16}/></a>
+        <a href="/login">Go to sign in <ArrowRight size={16}/></a>
       </> : <>
         <p>Create a secure WEDVIRA account to manage your wedding plans or vendor application.</p>
         <form onSubmit={submit}>
@@ -62,7 +60,7 @@ export default function SignupPage() {
         </form>
         {notice&&<p className="auth-notice" role="alert">{notice}</p>}
       </>}
-      <div className="secure-note">Already registered? <a href={"/login?next="+encodeURIComponent(safeNextPath(params.get("next")))}>Sign in</a></div>
+      <div className="secure-note">Already registered? <a href="/login">Sign in</a></div>
       <small className="auth-terms">By continuing, you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</small>
     </section>
   </main>;
