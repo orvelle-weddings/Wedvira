@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const allowedOrigins = new Set(["https://www.wedvira.com", "https://wedvira.com", "https://app.wedvira.com"]);
-const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\\.vercel\\.app$/.test(origin);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
 const corsFor = (origin: string | null) => ({
   "Access-Control-Allow-Origin": origin && isAllowedOrigin(origin) ? origin : "https://www.wedvira.com",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
