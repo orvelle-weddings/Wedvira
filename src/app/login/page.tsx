@@ -5,7 +5,9 @@ import {ArrowLeft,ArrowRight,Mail,ShieldCheck} from "lucide-react";
 
 function safeNextPath() {
   const requested = new URLSearchParams(window.location.search).get("next");
-  return requested && requested.startsWith("/") && !requested.startsWith("//") ? requested : "/my-weddings";
+  if (!requested || !requested.startsWith("/") || requested.startsWith("//") || requested.includes("\\\\")) return "/my-weddings";
+  try { return new URL(requested, window.location.origin).origin === window.location.origin ? requested : "/my-weddings"; }
+  catch { return "/my-weddings"; }
 }
 
 export default function LoginPage(){
