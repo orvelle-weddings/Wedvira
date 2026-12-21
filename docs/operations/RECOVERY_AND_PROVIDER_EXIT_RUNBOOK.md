@@ -40,10 +40,13 @@ The CLI dump excludes Supabase-managed schema definitions such as auth, storage,
 
 ## Step 2 — preserve custom Auth / Storage policies and triggers
 
-If WEDVIRA has custom policies or triggers attached to tables in auth or storage, export their definitions for review:
+If WEDVIRA has custom policies or triggers attached to tables in auth or storage, re-enter the connection string locally in the same trusted shell (it was unset after the main export), then export their definitions for review:
 
 ~~~sh
+read -rsp "Supabase database connection string: " SUPABASE_DB_URL
+echo
 supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/auth_storage.sql --schema auth,storage
+unset SUPABASE_DB_URL
 ~~~
 
 Do not restore auth_storage.sql wholesale. Supabase's Auth and Storage services own those schemas. Extract and review only the custom policies and triggers that call WEDVIRA-owned functions, then apply those reviewed statements to the isolated restore target. Keep the original export as evidence.
