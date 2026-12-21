@@ -26,6 +26,8 @@ type Lead = {
   created_at: string;
 };
 
+type TeamMember = { id: string; label: string; role: string };
+
 const money = (value: number | null) => value == null ? "Not provided" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 const date = (value: string | null) => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
 
@@ -34,6 +36,10 @@ export default function AdminLeadsPage() {
   const [summary, setSummary] = useState({ total: 0, new: 0, follow_ups_due: 0, received_today: 0 });
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
+  const [searchDraft, setSearchDraft] = useState("");
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
   const [notice, setNotice] = useState("Loading secure CRM…");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
@@ -45,7 +51,8 @@ export default function AdminLeadsPage() {
     if (!db) { setNotice("WEDVIRA connection is unavailable. Check configuration."); setLoading(false); return; }
     const { data: { user }, error: authError } = await db.auth.getUser();
     if (authError || !user) { window.location.href = "/login?next=/admin/leads"; return; }
-    const { data, error } = await db.functions.invoke("admin-leads", { method: "GET" });
+    const endpoint = "admin-leads?page=" + page + "&limit=25&status=" + encodeURIComponent(status === "all" ? "" : status) + "&search=" + encodeURIComponent(search);
+    const { data, error } = await db.functions.invoke(endpoint, { method: "GET" });
     if (error) {
       setNotice(error.message || "Unable to load CRM. Your account may not have admin access.");
       setLoading(false);
@@ -57,9 +64,11 @@ export default function AdminLeadsPage() {
       return;
     }
     setLeads(Array.isArray(data.leads) ? data.leads : []);
+    setTeam(Array.isArray(data.team) ? data.team : []);
+    setTotalPages(Number(data.total_pages ?? 1));
     setSummary({ total: Number(data.total ?? 0), new: Number(data.summary?.new ?? 0), follow_ups_due: Number(data.summary?.follow_ups_due ?? 0), received_today: Number(data.summary?.received_today ?? 0) });
     setLoading(false);
-  }, []);
+  }, [page, status, search]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -80,12 +89,7 @@ export default function AdminLeadsPage() {
     setSaving(null);
   }
 
-  const visible = leads.filter((lead) => {
-    const matchesStatus = status === "all" || lead.status === status;
-    const q = search.trim().toLowerCase();
-    const matchesSearch = !q || [lead.full_name, lead.email, lead.phone, lead.city, ...(lead.categories || [])].some((v) => String(v || "").toLowerCase().includes(q));
-    return matchesStatus && matchesSearch;
-  });
+  const visible = leads;
 
   return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
     <div style={{ maxWidth: 1120, margin: "0 auto" }}>
@@ -101,12 +105,13 @@ export default function AdminLeadsPage() {
 
       <section style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 16, padding: 16, marginBottom: 16 }}>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 240px", border: "1px solid #dce1e8", borderRadius: 9, padding: "10px 12px" }}><Search size={16}/><input aria-label="Search leads" placeholder="Search name, phone, email or city" value={search} onChange={e => setSearch(e.target.value)} style={{ border: 0, outline: 0, width: "100%", fontSize: 14 }}/></label>
-          <select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px", background: "white", color: "#25334a" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, flex: "1 1 240px", border: "1px solid #dce1e8", borderRadius: 9, padding: "10px 12px" }}><Search size={16}/><input aria-label="Search leads" placeholder="Search name, phone, email or city" value={searchDraft} onChange={e => setSearchDraft(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { setPage(1); setSearch(searchDraft); } }} style={{ border: 0, outline: 0, width: "100%", fontSize: 14 }}/></label>
+          <button type="button" onClick={() => { setPage(1); setSearch(searchDraft); }} style={{ border: "1px solid #d8dde5", background: "#18243a", color: "white", borderRadius: 9, padding: "11px 14px", cursor: "pointer" }}>Search</button>
+          <select aria-label="Filter by status" value={status} onChange={e => { setPage(1); setStatus(e.target.value); }} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px", background: "white", color: "#25334a" }}>
             <option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="closed">Closed</option><option value="spam">Spam</option>
           </select>
         </div>
-        <div style={{ marginTop: 13, color: "#68758a", fontSize: 13 }}>{loading ? "Loading…" : `${visible.length} of ${leads.length} enquiries`}</div>
+        <div style={{ marginTop: 13, color: "#68758a", fontSize: 13 }}>{loading ? "Loading…" : `${visible.length} shown · ${summary.total.toLocaleString("en-IN")} total enquiries · Page ${page} of ${totalPages}`}</div>
       </section>
 
       {notice && <div role="status" style={{ background: "#fff8e8", color: "#76551b", border: "1px solid #f0dfb8", padding: 14, borderRadius: 12, marginBottom: 16 }}>{notice}</div>}
@@ -118,6 +123,7 @@ export default function AdminLeadsPage() {
             <div><h2 style={{ margin: 0, fontSize: 19 }}>{lead.full_name || "Unnamed enquiry"}</h2><p style={{ margin: "5px 0", color: "#657187", fontSize: 13 }}>{[lead.city, date(lead.event_date), lead.source].filter(Boolean).join(" · ")}</p></div>
             <label style={{ display: "grid", gap: 4, color: "#657187", fontSize: 11 }}>STATUS<select aria-label={"Status for " + lead.full_name} value={lead.status} disabled={saving === lead.id} onChange={e => void updateLead(lead.id, { status: e.target.value })} style={{ border: "1px solid #dce1e8", borderRadius: 8, padding: "7px 9px", background: "white", color: "#25334a" }}><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="closed">Closed</option><option value="spam">Spam</option></select></label>
           </div>
+          <label style={{ display: "inline-grid", gap: 5, marginTop: 10, color: "#657187", fontSize: 11 }}>ASSIGNED TO<select aria-label={"Assignee for " + lead.full_name} value={lead.assigned_to ?? ""} disabled={saving === lead.id} onChange={e => void updateLead(lead.id, { assigned_to: e.target.value || null })} style={{ border: "1px solid #dce1e8", borderRadius: 8, padding: "7px 9px", background: "white", color: "#25334a", minWidth: 190 }}><option value="">Unassigned</option>{team.map(member => <option key={member.id} value={member.id}>{member.label} · {member.role}</option>)}</select></label>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginTop: 14, fontSize: 13 }}>
             <div><b>Phone</b><div>{lead.phone || "Not provided"}</div></div><div><b>Email</b><div>{lead.email || "Not provided"}</div></div><div><b>Guest count</b><div>{lead.guest_count ?? "Not provided"}</div></div><div><b>Budget</b><div>{money(lead.budget_min)} – {money(lead.budget_max)}</div></div>
           </div>
@@ -153,6 +159,7 @@ export default function AdminLeadsPage() {
           <p style={{ fontSize: 11, color: "#8a94a5", margin: "12px 0 0" }}>Received {date(lead.created_at)} · Lead ID {lead.id}</p>
         </article>)}
       </div>
+      <nav aria-label="Enquiry pages" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 14, marginTop: 22 }}><button type="button" disabled={loading || page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))} style={{ border: "1px solid #d8dde5", background: "white", borderRadius: 9, padding: "9px 14px", cursor: page <= 1 ? "not-allowed" : "pointer" }}>Previous</button><span style={{ color: "#657187", fontSize: 13 }}>Page {page} of {totalPages}</span><button type="button" disabled={loading || page >= totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))} style={{ border: "1px solid #d8dde5", background: "white", borderRadius: 9, padding: "9px 14px", cursor: page >= totalPages ? "not-allowed" : "pointer" }}>Next</button></nav>
       <footer style={{ marginTop: 24, display: "flex", alignItems: "center", gap: 8, color: "#7b8798", fontSize: 12 }}><ShieldCheck size={15}/> Internal access only. Consent is displayed for review; this screen does not initiate vendor sharing.</footer>
     </div>
   </main>;
