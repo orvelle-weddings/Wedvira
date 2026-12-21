@@ -36,7 +36,7 @@ export default function VendorOnboarding() {
       const {data:existingRaw,error:e}=await db.from("vendor_applications").select("business_name,category,city,phone,portfolio_url,application_status").eq("user_id",data.user.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
       const existing=existingRaw as unknown as ExistingApplication | null;
       if(e)setError(e.message);
-      if(existing){setBusiness(existing.business_name||"");setCategory(existing.category||"Photography");setCity(existing.city||"");setPhone(existing.phone||"");setPortfolio(existing.portfolio_url||"");setStatus(existing.application_status||"pending");}
+      if(existing){setBusiness(existing.business_name||"");const savedCategory=existing.category||"";const categoryLabel=savedCategory==="other"?"Other":categories.find(label=>categoryValues[label]===savedCategory)||"Other";setCategory(categoryLabel);setCity(existing.city||"");setPhone(existing.phone||"");setPortfolio(existing.portfolio_url||"");setStatus(existing.application_status||"pending");}
       setLoading(false);
     }
     void init();return()=>{alive=false;};
