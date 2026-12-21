@@ -16,7 +16,7 @@ const plans = [
     name: "Free Trial",
     price: "₹0",
     period: "for 3 days",
-    description: "Explore WEDVIRA and get your wedding planning started.",
+    description: "For eligible new accounts. Your 3-day trial starts automatically after successful sign-up.",
     features: ["Wedding vendor discovery", "Wedding planner workspace", "Basic support"],
     cta: "Start free trial",
     trial: true,
@@ -164,7 +164,7 @@ export default function PricingPage() {
         ))}
       </section>
       {notice && <p className="pricing-notice" role="status">{notice}</p>}
-      <p className="pricing-footnote">Paid plans are billed monthly in INR. A payment is not treated as successful until WEDVIRA verifies it with Razorpay.</p>
+      <p className="pricing-footnote">The 3-day trial is for eligible new accounts and is provisioned after sign-up; it cannot be restarted for an existing account. Paid plans are billed monthly in INR. A payment is not treated as successful until WEDVIRA verifies it with Razorpay.</p>
       <footer className="pricing-footer"><span>© {new Date().getFullYear()} WEDVIRA</span><span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/login">Sign in</a></span></footer>
       <style>{`
         .pricing-page{min-height:100vh;background:#f6f4ef;color:#172238}
