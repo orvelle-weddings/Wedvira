@@ -1,6 +1,6 @@
 -- Assisted lead conversion contract tests. Run only in the isolated CI database.
 begin;
-select plan(32);
+select plan(37);
 
 select has_schema('private', 'private schema exists for privileged conversion logic');
 select has_table('public', 'lead_conversions', 'durable conversion audit table exists');
