@@ -10,9 +10,15 @@ export async function GET(request: NextRequest) {
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;
   const requestedNext = url.searchParams.get("next") ?? "/my-weddings";
-  const next = requestedNext.startsWith("/") && !requestedNext.startsWith("//")
-    ? requestedNext
-    : "/my-weddings";
+  let next = "/my-weddings";
+  if (requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\\\")) {
+    try {
+      const candidate = new URL(requestedNext, url.origin);
+      if (candidate.origin === url.origin) next = `${candidate.pathname}${candidate.search}${candidate.hash}`;
+    } catch {
+      // Keep the safe default for malformed redirect targets.
+    }
+  }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
