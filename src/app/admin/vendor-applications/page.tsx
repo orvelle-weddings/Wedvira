@@ -65,19 +65,21 @@ export default function AdminVendorApplicationsPage() {
     if (!db) return;
     setBusyId(applicationId);
     setNotice("");
-    const { data, error } = await db.functions.invoke("admin-vendor-applications", {
-      method: "PATCH",
-      body: { application_id: applicationId, decision },
-    });
-    if (error || !data?.ok) {
-      setNotice(error?.message || data?.error || "Could not update this application.");
-    } else {
+    try {
+      const { data, error } = await db.functions.invoke("admin-vendor-applications", {
+        method: "PATCH",
+        body: { application_id: applicationId, decision },
+      });
+      if (error || !data?.ok) throw new Error(error?.message || data?.error || "Could not update this application.");
       setNotice(decision === "approved"
         ? "Vendor approved. The server-side review workflow has completed."
         : decision === "rejected" ? "Application rejected." : "Application moved to review.");
       await load();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not update this application.");
+    } finally {
+      setBusyId(null);
     }
-    setBusyId(null);
   }
 
   return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>

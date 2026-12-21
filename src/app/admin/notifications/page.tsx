@@ -53,14 +53,19 @@ export default function AdminNotificationsPage() {
     if (!db) return;
     setRetrying(id);
     setNotice("");
-    const { data, error } = await db.functions.invoke("admin-notifications", {
-      method: "PATCH",
-      body: { id },
-    });
-    if (error || !data?.ok) setNotice(error?.message || data?.error || "Could not queue this notification for retry.");
-    else setNotice("Notification queued for retry. Run the queue processor from Enquiry CRM when channel configuration is ready.");
-    setRetrying(null);
-    await load();
+    try {
+      const { data, error } = await db.functions.invoke("admin-notifications", {
+        method: "PATCH",
+        body: { id },
+      });
+      if (error || !data?.ok) throw new Error(error?.message || data?.error || "Could not queue this notification for retry.");
+      setNotice("Notification queued for retry. Run the queue processor from Enquiry CRM when channel configuration is ready.");
+      await load();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not queue this notification for retry.");
+    } finally {
+      setRetrying(null);
+    }
   }
 
   const statusStyle = (status: string) => ({

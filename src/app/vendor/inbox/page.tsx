@@ -35,9 +35,16 @@ export default function VendorInboxPage(){
   const price=Number(amount[id]),included=(scope[id]||"").split("\n").map(x=>x.trim()).filter(Boolean);
   if(!Number.isFinite(price)||price<0||!included.length){setError("Enter a valid amount and at least one included service.");return;}
   setBusy(id);setError("");setNotice("");
-  const {data,error:e}=await db.functions.invoke("vendor-submit-quote",{body:{enquiry_id:id,amount:price,currency:"INR",scope:{included},exclusions:exclusions[id]||"",valid_until:valid[id]||null}});
-  if(e||data?.error){setError(data?.error||e?.message||"Quote could not be submitted.");setBusy("");return;}
-  setNotice("Quote submitted successfully.");setBusy("");await load();
+  try {
+   const {data,error:e}=await db.functions.invoke("vendor-submit-quote",{body:{enquiry_id:id,amount:price,currency:"INR",scope:{included},exclusions:exclusions[id]||"",valid_until:valid[id]||null}});
+   if(e||data?.error)throw new Error(data?.error||e?.message||"Quote could not be submitted.");
+   setNotice("Quote submitted successfully.");
+   await load();
+  } catch(error) {
+   setError(error instanceof Error?error.message:"Quote could not be submitted.");
+  } finally {
+   setBusy("");
+  }
  }
  const money=(v:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(v);
  return <main className="workspace"><header><a href="/vendor/onboarding" className="back-link"><ArrowLeft size={15}/> Vendor workspace</a><nav style={{display:"flex",gap:14,alignItems:"center"}}><a href="/vendor/bookings" className="back-link">Bookings</a><a href="/" className="back-link">WEDVIRA</a></nav></header><section>
