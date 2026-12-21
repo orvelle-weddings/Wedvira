@@ -2,7 +2,7 @@ export default function Terms() {
   return (
     <main className="legal-page">
       <a href="/">← WEDVIRA</a>
-      <p className="legal-eyebrow">DRAFT FOR LEGAL REVIEW · LAST UPDATED 21 DECEMBER 2026</p>
+      <p className="legal-eyebrow">DRAFT FOR LEGAL REVIEW · LAST UPDATED 22 DECEMBER 2026</p>
       <h1>Terms of use</h1>
       <p>
         These terms govern access to the WEDVIRA website and wedding planning services.
@@ -11,10 +11,12 @@ export default function Terms() {
 
       <h2>1. Operator and eligibility</h2>
       <p>
-        WEDVIRA is operated by <strong>[Insert the full legal name of the operating entity]</strong>,
-        with its registered office at <strong>[Insert registered business address]</strong>.
-        You must be at least 18 years old and legally able to enter into these terms.
-        Contact <a href="mailto:info.wedvira@gmail.com">info.wedvira@gmail.com</a> for support.
+        WEDVIRA is the operating name of the wedding planning and vendor-discovery platform
+        based in Mumbai, Maharashtra, India. This is a general business location and is not
+        represented as a registered-office address. You must be at least 18 years old and
+        legally able to enter into these terms. Contact
+        <a href="mailto:info.wedvira@gmail.com"> info.wedvira@gmail.com</a> or
+        <a href="tel:+919604848427"> +91 9604848427</a> for support.
       </p>
 
       <h2>2. What WEDVIRA provides</h2>
@@ -104,15 +106,15 @@ export default function Terms() {
       <h2>12. Governing law and changes</h2>
       <p>
         These terms are governed by the laws of India, subject to mandatory consumer
-        protections. Courts at <strong>[Insert the agreed jurisdiction after confirming the
-        operating entity's registered office]</strong> will have jurisdiction to the extent
-        permitted by law. We may update these terms; the revision date will be shown on this page.
+        protections. Courts with competent jurisdiction in Mumbai, Maharashtra, India
+        will have jurisdiction to the extent permitted by applicable law. We may update
+        these terms; the revision date will be shown on this page.
       </p>
 
       <p className="legal-review-note">
-        Launch gate: this is a working draft, not legal advice. Complete the bracketed
-        operator and jurisdiction details, confirm the actual booking/payment model, and
-        obtain review by qualified Indian counsel before publishing as final terms.
+        Launch gate: this is a working draft, not legal advice. Confirm the operating
+        entity's registered details and actual booking/payment model, and obtain review
+        by qualified Indian counsel before publishing as final terms.
       </p>
     </main>
   );
