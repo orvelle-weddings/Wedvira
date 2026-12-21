@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requiresVendorSharingConsent } from "./consent.ts";
+import { normalizeWeddingCategories } from "../../../src/lib/wedvira-categories.ts";
 
 const allowedOrigins = new Set([
   "https://www.wedvira.com",
@@ -82,7 +83,7 @@ Deno.serve(async (req: Request) => {
       .eq("organizations.status", "active");
     if (vendorErr) throw vendorErr;
 
-    const requested = (lead.categories ?? []).map(norm).filter(Boolean);
+    const requested = normalizeWeddingCategories(lead.categories ?? []);
     const city = norm(lead.city);
     const budgetMin = lead.budget_min == null ? null : Number(lead.budget_min);
     const budgetMax = lead.budget_max == null ? null : Number(lead.budget_max);
