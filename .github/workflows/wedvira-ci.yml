@@ -61,7 +61,7 @@ jobs:
       - name: Apply consent-aware handoff migration to isolated database
         run: |
           docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
-            < supabase/migrations/20261221120000_add_consent_aware_lead_vendor_handoffs.sql
+            < supabase/migrations/20261221103852_add_consent_aware_lead_vendor_handoffs.sql
 
       - name: Apply assisted lead conversion migration to isolated database
         run: |
