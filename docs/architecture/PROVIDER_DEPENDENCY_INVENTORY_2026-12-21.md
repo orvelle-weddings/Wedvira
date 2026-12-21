@@ -110,3 +110,11 @@ Use synthetic data only. For each provider:
 6. Confirm the integration's `last_received_at` updates only after a successful accepted event.
 
 These are readiness criteria, not provider tests already completed. The proposed LeadSetu mapping change is branch-only; production source parity for this one function is intentionally marked pending deployment. No provider credentials were retrieved or changed, and no live webhook was sent during this review.
+
+## Follow-up verification (2026-12-21)
+
+- GitHub Actions run 142 for commit `c47b9513b8993e9806b76fa7aea8e6c34f85b1de` completed with conclusion `success`: Deno consent/webhook contract tests, TypeScript check, Next.js production build, portable Docker image build, and Docker HTTP 200 runtime smoke test all passed. This verifies the development branch build only; it does not deploy or validate production.
+- A fresh read-only live database check still shows `leadsetu` and `neodove` integrations marked active, but both have `last_received_at = NULL`, zero received events, zero processed events, and zero failed events. Active configuration is not proof of working delivery.
+- GitHub repository review found no open pull requests or open issues at the time of this check.
+- No production deployment, database mutation, provider test event, credential change, or paid action was performed.
+- Remaining immediate owner-dependent steps are: (1) configure provider-side synthetic test payloads and secrets in their respective dashboards without sharing secrets in chat; (2) run a full encrypted database export from a trusted local machine and perform an isolated restore test; (3) approve a controlled production deployment only after the acceptance checks are satisfied.
