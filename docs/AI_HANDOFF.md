@@ -321,3 +321,28 @@ At the end:
 - Commits: vendor integration `a1c4aa38c5389d3c2a334fe7edae26d90cc3a674`; customer cancellation `45f9db4462f132787d85f7d68dac6f63e63b445a`.
 - CI for vendor-only commit was cancelled by the next push (run 50742302303). CI for latest application commit `45f9db44` is pending as run 50742373137 at checkpoint. Do not claim a pass until completed.
 - These are branch-only website changes. Existing Supabase RPCs/functions are already deployed; no new function or database deployment was performed.
+
+
+## 2026-12-21 production rollout and release-readiness checkpoint
+- Latest code branch at checkpoint: `build/wedvira-platform-foundation`, commit `39a4f1c3658b8ea004b81c5c3b95876098503669`.
+- Vendor onboarding fix: rejected applicants can now correct their details and submit a fresh application. Pending, under-review and approved applications remain locked against duplicate submissions. Backend `vendor-apply` accepts only pending/under_review/approved as active states and returns 409 for an existing active application. CI run 217 (`50744896935`) was still in progress when checked; do not claim this commit is green until it completes.
+- Latest confirmed green CI remains run 216 (`50743313164`) at commit `976ef029d8f53cd15ccd04f93f86b0ea0924e3c7`. It passed Deno type-checks, consent/contract tests, TypeScript, Next production build, Docker build and Docker runtime smoke test.
+- Production Supabase migrations successfully applied and verified:
+  - `vendor_portfolio_storage`: private `vendor-portfolio` bucket, 10 MB image limit, JPEG/PNG/WebP allowlist, manager-scoped upload/delete and verified/published-only public read policy.
+  - `saved_vendor_shortlists`: `saved_vendors` table with owner-only RLS.
+  - `wedding_budget_items`: couple-owned budget items with owner RLS.
+  - Verified all three tables/bucket and expected RLS/storage policies after application. No customer records were inserted or changed.
+- Production Edge Functions are ACTIVE at `public-lead-intake` v26 and `match-wedding-lead` v4. Retrieved deployed source confirms explicit vendor-sharing consent gates matching, duplicate enquiries persist consent changes, and withdrawn consent removes stale vendor matches. JWT verification flags remain unchanged (public intake false; manual matching true).
+- Production security check: health advisor returned no findings. Security advisor still warns leaked-password protection is disabled. Nine RLS-enabled/no-policy INFO findings remain; read-only grants audit confirmed no anon/authenticated table grants on the five public service-only tables among those findings. Do not add broad policies. Performance advisor reported seven unindexed FKs in internal `ai_ops` tables and unused-index notices; investigate with workload evidence before changing indexes.
+- Vercel project `wedvira` latest confirmed READY preview is `dpl_5EnsLZvjsYPztsFLmyFpoBdTnnAJ`, commit `976ef029d8f53cd15ccd04f93f86b0ea0924e3c7`, URL `https://wedvira-fc7d5ie3l-jivman09-6872.vercel.app`. This is a preview, not production. No preview deployment was found for commit `39a4f1c` at checkpoint.
+- Production custom domain `wedvira.com` is verified and redirects to `www.wedvira.com`. Current production deployment remains old commit `032fe7bd839787f31204f22e323b638948a76078`. Vercel production deployment attempts return HTTP 402 `api-deployments-free-per-day` with 24-hour retry window. Do not claim new frontend is live, change DNS, upgrade billing or migrate hosting without owner approval.
+- Vercel runtime error query for the previous 24 hours returned no runtime errors.
+- Repository audit found no open GitHub issues or pull requests. `main` remains the initial commit; implementation work is on the feature branch. Do not merge or change the production branch without explicit release approval.
+- Remaining launch blockers / owner decisions:
+  1. Replace the preliminary Privacy and Terms placeholders with legally reviewed policies and the correct legal entity, contact/grievance details, retention and deletion practices.
+  2. Enable leaked-password protection after owner review of the Auth setting.
+  3. Perform browser-based end-to-end tests for auth, enquiry consent, vendor application/reapplication, portfolio upload, quote, booking, shortlist and budget using isolated synthetic data. The project currently has no Supabase development branch, so do not write synthetic test data into production.
+  4. Review and approve metered AI budget before setting `WEDVIRA_ALLOW_METERED_AI=true`; AI Commander remains intentionally paused by default.
+  5. Production frontend release remains blocked by Vercel deployment quota. Resolve within the existing Vercel project/team or obtain explicit approval for a compliant hosting migration; do not bypass quotas or alter DNS.
+- LeadSetu and NeoDove integrations remain intentionally deprioritized per owner direction; native WEDVIRA intake/CRM is the current path. Do not claim external webhook delivery is working without a real consent-safe event test.
+- No production customer records were created, updated or exported in this checkpoint.
