@@ -12,7 +12,7 @@ Deno.serve(async (req: Request) => {
   if(req.method!=="POST") return json({error:"Method not allowed"},405,headers);
   if(origin&&!origins.has(origin)) return json({error:"Origin not allowed"},403,headers);
   const authorization=req.headers.get("Authorization")??"";
-  const token=authorization.replace(/^Bearer\s+/i,"");
+  const token=authorization.replace(/^Bearer\\s+/i,"");
   if(!token||token===authorization) return json({error:"Sign-in required"},401,headers);
   try {
     const url=Deno.env.get("SUPABASE_URL"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -50,12 +50,16 @@ Deno.serve(async (req: Request) => {
     const whatsappReady=!!(waToken&&waPhoneId&&adminPhone);
 
     for(const job of jobs??[]) {
-      const requestedChannels=job.channels??[];
-      const hasReadyChannel=requestedChannels.some((channel:string)=>
+      const requestedChannels=Array.isArray(job.channels)?job.channels.filter((c:string)=>["email","whatsapp"].includes(c)):[];
+      const payload=(job.payload&&typeof job.payload==="object"&&!Array.isArray(job.payload)?job.payload:{}) as Record<string,unknown>;
+      const delivered=Array.isArray(payload._wedvira_delivered_channels)
+        ? payload._wedvira_delivered_channels.filter((c:unknown)=>typeof c==="string") as string[] : [];
+      const pendingChannels=requestedChannels.filter((channel:string)=>!delivered.includes(channel));
+      const readyChannels=pendingChannels.filter((channel:string)=>
         (channel==="email"&&emailReady)||(channel==="whatsapp"&&whatsappReady));
-      if(!hasReadyChannel) {
+      if(readyChannels.length===0) {
         summary.waiting_for_config++;
-        summary.results.push({id:job.id,status:"waiting_for_config",attempts_unchanged:true});
+        summary.results.push({id:job.id,status:"waiting_for_config",pending_channels:pendingChannels,attempts_unchanged:true});
         continue;
       }
       const {data:claimed,error:claimErr}=await db.from("notification_outbox")
@@ -64,7 +68,6 @@ Deno.serve(async (req: Request) => {
       if(claimErr) throw claimErr;
       if(!claimed) continue;
       summary.claimed++;
-      const payload=job.payload??{};
       const title=job.event_type==="follow_up_due"?"Lead follow-up due":"New WEDVIRA wedding enquiry";
       const lines=[
         title,
@@ -75,48 +78,49 @@ Deno.serve(async (req: Request) => {
         job.event_type==="follow_up_due"?"Follow-up: "+(payload.follow_up_at??job.scheduled_for??"Due now"):"",
         "Lead ID: "+job.lead_id
       ].filter(Boolean);
-      const message=lines.join("\n");
+      const message=lines.join("\\n");
       const errors:string[]=[];
-      let successes=0, attempted=0;
-      if((job.channels??[]).includes("email")&&adminEmail&&fromEmail&&resendKey) {
+      const newlyDelivered:string[]=[];
+      let attempted=0;
+      if(readyChannels.includes("email")&&adminEmail&&fromEmail&&resendKey) {
         attempted++;
         try {
           const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify({from:fromEmail,to:[adminEmail],subject:title,text:message})});
           if(!res.ok) throw new Error("Resend HTTP "+res.status);
-          successes++;
+          newlyDelivered.push("email");
         } catch(e) { errors.push("email: "+String(e).slice(0,250)); }
       }
-      if((job.channels??[]).includes("whatsapp")&&adminPhone&&waToken&&waPhoneId) {
+      if(readyChannels.includes("whatsapp")&&adminPhone&&waToken&&waPhoneId) {
         attempted++;
         try {
           const res=await fetch("https://graph.facebook.com/v21.0/"+encodeURIComponent(waPhoneId)+"/messages",{method:"POST",headers:{"Authorization":"Bearer "+waToken,"Content-Type":"application/json"},body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:adminPhone,type:"text",text:{preview_url:false,body:message}})});
           if(!res.ok) throw new Error("WhatsApp HTTP "+res.status);
-          successes++;
+          newlyDelivered.push("whatsapp");
         } catch(e) { errors.push("whatsapp: "+String(e).slice(0,250)); }
       }
-      const requested=(job.channels??[]).length;
+      const allDelivered=[...new Set([...delivered,...newlyDelivered])];
+      const allDone=requestedChannels.length>0&&requestedChannels.every((channel:string)=>allDelivered.includes(channel));
+      const hasPending=requestedChannels.some((channel:string)=>!allDelivered.includes(channel));
       let status:string;
       let retryAt:string|null=null;
-      if(successes===requested&&requested>0) status="sent";
-      else if(successes>0) status="partial";
-      else if(attempted===0) status="queued";
+      if(allDone) status="sent";
       else if(job.attempts+1<5) {
         status="queued";
         const delayMinutes=Math.min(60,Math.pow(2,job.attempts)*5);
         retryAt=new Date(Date.now()+delayMinutes*60*1000).toISOString();
-      } else status="failed";
-      const lastError=errors.length?errors.join("; "):attempted===0?"Delivery credentials/recipients not configured":null;
+      } else status=allDelivered.length>0?"partial":"failed";
+      const lastError=errors.length?errors.join("; "):hasPending?"Waiting for channel configuration":null;
+      const nextPayload={...payload,_wedvira_delivered_channels:allDelivered};
       const {error:updateErr}=await db.from("notification_outbox").update({
-        status, locked_at:null, last_error:lastError,
-        scheduled_for:retryAt??job.scheduled_for,
-        processed_at:successes>0?new Date().toISOString():null
+        status,locked_at:null,last_error:lastError,scheduled_for:retryAt??job.scheduled_for,
+        processed_at:allDone?new Date().toISOString():null,payload:nextPayload
       }).eq("id",job.id);
       if(updateErr) throw updateErr;
       if(status==="sent") summary.sent++;
       else if(status==="partial") summary.partial++;
       else if(status==="failed") summary.failed++;
       else summary.waiting_for_config++;
-      summary.results.push({id:job.id,status,attempted_channels:attempted,successful_channels:successes,retry_at:retryAt,error:lastError});
+      summary.results.push({id:job.id,status,attempted_channels:attempted,successful_channels:newlyDelivered,pending_channels:requestedChannels.filter((channel:string)=>!allDelivered.includes(channel)),retry_at:retryAt,error:lastError});
     }
     return json({ok:true,summary},200,headers);
   } catch(e) {
