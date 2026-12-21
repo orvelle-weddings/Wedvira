@@ -1,40 +1,54 @@
 # WEDVIRA Recovery and Exit Runbook
 
-**Current project:** `jijqvteqnjozjdfrzynr` (Postgres 17.12, Supabase Free plan).
-**Purpose:** Make a complete recovery/export independent of a single provider. This runbook is intentionally manual until the first successful restore has been tested.
+**Current project:** jijqvteqnjozjdfrzynr (Postgres 17.12, Supabase Free plan).
 
 ## Critical status
 
-- The project is currently on the Supabase Free plan. Do not assume scheduled daily database backups are included.
-- The live project has 42 applied migrations. Their SQL files are missing from both the current development branch and `main`.
-- Structure-only snapshots are in `docs/database/`; they are evidence for recovery, not a complete restorable backup.
-- Supabase database dumps do not include Storage objects. Those need a separate object export.
+- The project is on Supabase Free. Do not assume scheduled daily database backups are included.
+- The live project has 42 applied migrations. Original SQL files are missing from both the current development branch and main.
+- Structure-only snapshots in docs/database are evidence for recovery, not a complete restorable backup.
+- All 22 live Edge Functions have source backups in supabase/functions. Live versions, verify_jwt flags and source bundle hashes are recorded in docs/operations/EDGE_FUNCTION_DEPLOYMENT_MANIFEST_2026-12-21.json.
+- No customer-data export or isolated restore test has been completed.
 - No production restore, provider migration, paid branch, or new project has been created.
 
 ## Step 1 — create a secure logical database export
 
-Run these commands on a trusted computer with Docker and the Supabase CLI installed. Use the database connection string from the Supabase Dashboard **Connect** dialog. Prefer a secure session-pooler or direct connection string. Do not paste it into chat, GitHub, screenshots, or shell history.
+Run these commands on a trusted computer with Docker and the current Supabase CLI installed. Get the connection string from the Supabase Dashboard Connect dialog. Prefer the session pooler unless your network supports the direct connection. Do not paste it into chat, GitHub, screenshots, or shell history.
 
-```sh
+~~~sh
 mkdir -p wedvira-backup
 chmod 700 wedvira-backup
 umask 077
 
-# Set this locally in your shell from the Dashboard; never commit it.
+# Read the connection string locally; do not put it in a script or commit it.
 read -rsp "Supabase database connection string: " SUPABASE_DB_URL
 echo
 export SUPABASE_DB_URL
 
-supabase db dump --db-url "$SUPABASE_DB_URL" --role-only -f wedvira-backup/roles.sql
-supabase db dump --db-url "$SUPABASE_DB_URL" -f wedvira-backup/schema.sql
-supabase db dump --db-url "$SUPABASE_DB_URL" --use-copy --data-only -f wedvira-backup/data.sql
+# Current CLI reference uses --remote for an explicit database URL.
+supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/roles.sql --role-only
+supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/schema.sql
+supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/data.sql --use-copy --data-only \
+  -x storage.buckets_vectors -x storage.vector_indexes -x storage.buckets_analytics
 
 unset SUPABASE_DB_URL
-```
+~~~
 
-Keep these files encrypted and outside the Git repository. Database exports contain personal data, auth records, and possibly sensitive business records.
+The data export includes Auth user data such as password hashes, MFA factor secrets and active refresh tokens. Treat it as highly sensitive: encrypt it immediately, keep it outside Git, restrict access, and never upload it to a public file-sharing service. Keep the encryption key separately from the archive. Do not delete the only backup copy before a restore has been verified.
 
-## Step 2 — export Storage objects separately
+The CLI dump excludes Supabase-managed schema definitions such as auth, storage, cron and vault. The data export includes Auth and Storage table data, but custom policies/triggers on managed schemas, cron schedules, Vault secrets and Storage object bytes need separate handling below.
+
+## Step 2 — preserve custom Auth / Storage policies and triggers
+
+If WEDVIRA has custom policies or triggers attached to tables in auth or storage, export their definitions for review:
+
+~~~sh
+supabase db dump --remote="$SUPABASE_DB_URL" -f wedvira-backup/auth_storage.sql --schema auth,storage
+~~~
+
+Do not restore auth_storage.sql wholesale. Supabase's Auth and Storage services own those schemas. Extract and review only the custom policies and triggers that call WEDVIRA-owned functions, then apply those reviewed statements to the isolated restore target. Keep the original export as evidence.
+
+## Step 3 — export Storage objects separately
 
 List all buckets and object paths, then download each object using the Storage API or an approved S3-compatible export method. Preserve:
 - bucket names and public/private flags,
@@ -42,9 +56,15 @@ List all buckets and object paths, then download each object using the Storage A
 - MIME type and cache-control metadata,
 - bucket size limits and allowed MIME types.
 
-Do not assume that restoring the database restores the object bytes. The database only contains Storage metadata.
+A database dump does not include Storage object bytes. The last inventory showed one private bucket and zero objects; recheck immediately before export.
 
-## Step 3 — preserve application configuration
+## Step 4 — preserve cron jobs and Vault secrets separately
+
+The database dump excludes cron and vault schema definitions. If WEDVIRA uses scheduled jobs, export their schedules and commands from the live database and recreate them only after review on the isolated target. Keep job names, schedule strings, SQL commands and active/inactive state.
+
+Vault secrets are not included in the database dump. Recreate required secrets from the owner's password manager or secret manager; never export them to plain text in this repository. Preserve secret names, owning service, rotation instructions and target environment separately from secret values.
+
+## Step 5 — preserve application configuration
 
 Maintain an encrypted, access-controlled offline copy of:
 - required environment variable names and their current values,
@@ -56,25 +76,41 @@ Maintain an encrypted, access-controlled offline copy of:
 
 Never store raw secrets in this repository or in plain-text backups. Use a password manager or encrypted archive controlled by the owner.
 
-## Step 4 — verify restore in an isolated target
+## Step 6 — migration-history recovery (read carefully)
+
+The 42 migration versions in the live history table contain version/name metadata, not the original SQL bodies. The CLI migration fetch command fetches migration history metadata; it cannot recreate missing historical SQL.
+
+The current CLI supabase pull command can pull config, migration history, current schema and Edge Function source. However, its database step updates the remote project's migration history table and may write/replace local migration files. Do not run supabase pull, db pull, migration repair, db push, or migration up against production as a recovery shortcut. First use a reviewed local checkout and dry-run; obtain owner approval before any command that changes hosted migration history.
+
+A safe recovery path is:
+1. Preserve the existing applied-history manifest and live schema snapshots.
+2. Recover original migration SQL from trusted Git history, local developer machines or CI artifacts if any exist.
+3. If original SQL cannot be recovered, create a new, reviewed baseline from a complete schema dump on a controlled local workspace; do not pretend it is the original 42 migrations.
+4. Compare the baseline against the live schema and review all functions, triggers, RLS policies, grants, extensions, cron jobs and Vault dependencies.
+5. Only then decide how to align a fresh non-production database's migration history. Never repair production history merely to make the repository look clean.
+
+## Step 7 — verify restore in an isolated target
 
 Only after a separate, owner-approved test database/host exists:
-1. Restore roles, schema, and data using the official Supabase self-hosting restore guidance.
-2. Re-enable required extensions and configure Auth, SMTP, JWT secrets, and API keys.
-3. Deploy Edge Functions from source.
-4. Restore Storage buckets and objects separately.
-5. Compare critical table counts, constraints, RLS policies, functions, triggers, and object inventories.
-6. Test login, consent, lead intake, vendor access, admin authorization, notifications, and payment sandbox flows.
-7. Record restore time and data-loss window.
+1. Restore roles, schema, and data using the official Supabase restore guidance, including default-privilege safeguards.
+2. Re-enable required extensions and configure Auth, SMTP, JWT secrets, API keys and provider settings.
+3. Review and apply custom Auth/Storage policies and triggers; recreate cron jobs and Vault secrets separately.
+4. Deploy Edge Functions from the backed-up source and verify runtime settings.
+5. Restore Storage buckets and objects separately.
+6. Compare critical table counts, constraints, RLS policies, functions, triggers, grants and object inventories.
+7. Test login, consent, lead intake, vendor access, admin authorization, notifications and payment sandbox flows.
+8. Record restore time and data-loss window.
 
-Do not restore over the live production project as a test.
+Do not restore over the live production project as a test. The Supabase platform-to-self-hosted guide recommends restoring to a test instance first, especially when service/Postgres versions differ.
 
-## Step 5 — retain independent copies
+## Step 8 — retain independent copies
 
 Maintain at least two encrypted copies in separate owner-controlled locations, with one offline copy. Test opening and checksum verification periodically. The Git repository is for source and non-sensitive schema/migration history, not customer-data backups.
 
-## Official reference
+## Official references
 
-Supabase's platform-to-self-hosted restore guide: https://supabase.com/docs/guides/self-hosting/restore-from-platform
+- Platform-to-self-hosted restore guide: https://supabase.com/docs/guides/self-hosting/restore-from-platform
+- Current CLI database dump reference: https://supabase.com/docs/reference/cli/supabase-db-dump
+- Current CLI pull reference: https://supabase.com/docs/reference/cli/supabase-pull
 
-It documents separate `roles.sql`, `schema.sql`, and `data.sql` exports with `supabase db dump`, and explains that Storage objects and Edge Functions need separate migration steps.
+**Recovery status:** Source backup and Docker CI verification are complete. Full database export, custom Auth/Storage policy review, cron/Vault preservation, and isolated restore are still outstanding.
