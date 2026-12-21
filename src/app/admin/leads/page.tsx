@@ -43,6 +43,8 @@ export default function AdminLeadsPage() {
   const [notice, setNotice] = useState("Loading secure CRM…");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
+  const [processingNotifications, setProcessingNotifications] = useState(false);
+  const [notificationNotice, setNotificationNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,6 +74,29 @@ export default function AdminLeadsPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  async function processNotificationQueue() {
+    const db = getSupabase();
+    if (!db) { setNotificationNotice("WEDVIRA connection is unavailable."); return; }
+    setProcessingNotifications(true);
+    setNotificationNotice("");
+    try {
+      const { data, error } = await db.functions.invoke("notification-worker", {
+        method: "POST",
+        body: { limit: 25 },
+      });
+      if (error) throw error;
+      if (!data?.ok || !data?.summary) throw new Error(data?.error || "Notification queue could not be processed.");
+      const result = data.summary;
+      setNotificationNotice(
+        `Queue checked: ${result.sent ?? 0} sent, ${result.partial ?? 0} partially sent, ${result.failed ?? 0} failed, ${result.waiting_for_config ?? 0} waiting for channel configuration.`
+      );
+    } catch (error) {
+      setNotificationNotice(error instanceof Error ? error.message : "Notification queue could not be processed.");
+    } finally {
+      setProcessingNotifications(false);
+    }
+  }
+
   async function updateLead(id: string, patch: Record<string, unknown>) {
     const db = getSupabase();
     if (!db) return;
@@ -96,7 +121,7 @@ export default function AdminLeadsPage() {
       <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", marginBottom: 22 }}><a href="/" style={{ display: "inline-flex", gap: 8, alignItems: "center", color: "#526078", textDecoration: "none" }}><ArrowLeft size={16}/> WEDVIRA home</a><a href="/admin/vendor-applications" style={{ color: "#526078", textDecoration: "none", fontSize: 13, fontWeight: 650 }}>Vendor applications →</a></div>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
         <div><div style={{ color: "#8b7046", letterSpacing: 2, fontSize: 11, fontWeight: 700 }}>PRIVATE WORKSPACE</div><h1 style={{ fontSize: 32, margin: "7px 0 4px" }}>Enquiry CRM</h1><p style={{ color: "#69758a", margin: 0 }}>Review incoming leads and verify vendor-sharing consent before any handoff.</p></div>
-        <button onClick={() => void load()} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #d8dde5", background: "white", borderRadius: 10, padding: "11px 14px", color: "#25334a", cursor: "pointer" }}><RefreshCw size={15}/> Refresh</button>
+        <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}><button onClick={() => void processNotificationQueue()} disabled={processingNotifications} title="Send queued WEDVIRA admin notifications using configured email and WhatsApp channels" style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #18243a", background: "#18243a", borderRadius: 10, padding: "11px 14px", color: "white", cursor: processingNotifications ? "wait" : "pointer", opacity: processingNotifications ? 0.65 : 1 }}>{processingNotifications ? "Processing…" : "Process notification queue"}</button><button onClick={() => void load()} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #d8dde5", background: "white", borderRadius: 10, padding: "11px 14px", color: "#25334a", cursor: "pointer" }}><RefreshCw size={15}/> Refresh</button></div>
       </header>
 
       <section aria-label="Enquiry overview" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12, marginBottom: 16 }}>
@@ -114,6 +139,7 @@ export default function AdminLeadsPage() {
         <div style={{ marginTop: 13, color: "#68758a", fontSize: 13 }}>{loading ? "Loading…" : `${visible.length} shown · ${summary.total.toLocaleString("en-IN")} total enquiries · Page ${page} of ${totalPages}`}</div>
       </section>
 
+      {notificationNotice && <div role="status" style={{ background: "#eef3f8", color: "#25334a", border: "1px solid #d5dfeb", padding: 14, borderRadius: 12, marginBottom: 16 }}>{notificationNotice}</div>}
       {notice && <div role="status" style={{ background: "#fff8e8", color: "#76551b", border: "1px solid #f0dfb8", padding: 14, borderRadius: 12, marginBottom: 16 }}>{notice}</div>}
       {!loading && !notice && visible.length === 0 && <div style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 14, padding: 28, color: "#69758a", textAlign: "center" }}>No enquiries match this view.</div>}
 
