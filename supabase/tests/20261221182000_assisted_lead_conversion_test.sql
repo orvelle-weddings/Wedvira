@@ -1,6 +1,6 @@
 -- Assisted lead conversion contract tests. Run only in the isolated CI database.
 begin;
-select plan(38);
+select plan(46);
 
 select has_schema('private', 'private schema exists for privileged conversion logic');
 select has_table('public', 'lead_conversions', 'durable conversion audit table exists');
@@ -33,7 +33,11 @@ insert into auth.users (id,email,email_confirmed_at) values
   ('10000000-0000-4000-8000-000000000002','customer@example.com',now()),
   ('10000000-0000-4000-8000-000000000003','unverified@example.com',null),
   ('10000000-0000-4000-8000-000000000004','different@example.com',now()),
-  ('10000000-0000-4000-8000-000000000005','outsider@wedvira.test',now());
+  ('10000000-0000-4000-8000-000000000005','outsider@wedvira.test',now()),
+  ('10000000-0000-4000-8000-000000000006','fail-enquiries@example.com',now()),
+  ('10000000-0000-4000-8000-000000000007','fail-matches@example.com',now()),
+  ('10000000-0000-4000-8000-000000000008','fail-audit@example.com',now()),
+  ('10000000-0000-4000-8000-000000000009','fail-lead-update@example.com',now());
 
 insert into public.organizations (id,slug,status,organization_type,service_city,service_areas) values
   ('20000000-0000-4000-8000-000000000001','wedvira','active','platform',null,'{}'),
@@ -64,7 +68,38 @@ values
   ('40000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000001','Customer','customer@example.com','new',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array['Photography'],'Requirements','{wedding}'),
   ('40000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000001','Customer','customer@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array['Photography'],'Requirements','{wedding}'),
   ('40000000-0000-4000-8000-000000000007','20000000-0000-4000-8000-000000000001','Customer','unverified@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array['Photography'],'Requirements','{wedding}'),
-  ('40000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000001','Customer','customer@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array[]::text[],'Requirements','{wedding}');
+  ('40000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000001','Customer','customer@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array[]::text[],'Requirements','{wedding}'),
+  ('40000000-0000-4000-8000-000000000009','20000000-0000-4000-8000-000000000001','Customer','fail-enquiries@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array['Photography'],'Requirements','{wedding}'),
+  ('40000000-0000-4000-8000-000000000010','20000000-0000-4000-8000-000000000001','Customer','fail-matches@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array['Photography'],'Requirements','{wedding}'),
+  ('40000000-0000-4000-8000-000000000011','20000000-0000-4000-8000-000000000001','Customer','fail-audit@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array['Photography'],'Requirements','{wedding}'),
+  ('40000000-0000-4000-8000-000000000012','20000000-0000-4000-8000-000000000001','Customer','fail-lead-update@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array['Photography'],'Requirements','{wedding}');
+
+create function public.test_conversion_failure_injector()
+returns trigger
+language plpgsql
+set search_path = ''
+as 'begin
+  if current_setting(''app.test_fail_point'', true) = tg_table_name then
+    raise exception ''injected_conversion_failure'';
+  end if;
+  return new;
+end;';
+
+create trigger test_conversion_fail_enquiries
+before insert on public.enquiries
+for each row execute function public.test_conversion_failure_injector();
+
+create trigger test_conversion_fail_vendor_matches
+before insert on public.enquiry_vendor_matches
+for each row execute function public.test_conversion_failure_injector();
+
+create trigger test_conversion_fail_audit
+before insert on public.lead_conversions
+for each row execute function public.test_conversion_failure_injector();
+
+create trigger test_conversion_fail_lead_update
+before update on public.lead_inquiries
+for each row execute function public.test_conversion_failure_injector();
 
 set local role service_role;
 select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000005"}',true);
@@ -134,6 +169,59 @@ select throws_ok(
   $$select public.convert_consented_lead('40000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000005','60000000-0000-4000-8000-000000000002')$$,
   'P0001','admin_access_required','non-admin actors are rejected');
 select is((select count(*)::text from public.wedding_projects),'1','all rejected conversions roll back without partial projects');
+
+
+select set_config('app.test_fail_point','enquiries',true);
+select throws_ok(
+  'select public.convert_consented_lead(''40000000-0000-4000-8000-000000000009'',''10000000-0000-4000-8000-000000000006'',''10000000-0000-4000-8000-000000000001'',''40000000-0000-4000-8000-000000000009'')',
+  'P0001','injected_conversion_failure','failure after project insert aborts conversion'
+);
+select ok(
+  not exists(select 1 from public.wedding_projects where customer_id='10000000-0000-4000-8000-000000000006')
+  and not exists(select 1 from public.enquiries where customer_id='10000000-0000-4000-8000-000000000006')
+  and not exists(select 1 from public.lead_conversions where lead_id='40000000-0000-4000-8000-000000000009')
+  and not exists(select 1 from public.lead_inquiries where id='40000000-0000-4000-8000-000000000009' and converted_at is not null),
+  'no partial project or conversion metadata remains after project-stage failure'
+);
+
+select set_config('app.test_fail_point','enquiry_vendor_matches',true);
+select throws_ok(
+  'select public.convert_consented_lead(''40000000-0000-4000-8000-000000000010'',''10000000-0000-4000-8000-000000000007'',''10000000-0000-4000-8000-000000000001'',''40000000-0000-4000-8000-000000000010'')',
+  'P0001','injected_conversion_failure','failure after enquiry insert aborts conversion'
+);
+select ok(
+  not exists(select 1 from public.wedding_projects where customer_id='10000000-0000-4000-8000-000000000007')
+  and not exists(select 1 from public.enquiries where customer_id='10000000-0000-4000-8000-000000000007')
+  and not exists(select 1 from public.lead_conversions where lead_id='40000000-0000-4000-8000-000000000010')
+  and not exists(select 1 from public.lead_inquiries where id='40000000-0000-4000-8000-000000000010' and converted_at is not null),
+  'no partial project, enquiry or conversion metadata remains after vendor-match failure'
+);
+
+select set_config('app.test_fail_point','lead_conversions',true);
+select throws_ok(
+  'select public.convert_consented_lead(''40000000-0000-4000-8000-000000000011'',''10000000-0000-4000-8000-000000000008'',''10000000-0000-4000-8000-000000000001'',''40000000-0000-4000-8000-000000000011'')',
+  'P0001','injected_conversion_failure','failure after vendor-match insert aborts conversion'
+);
+select ok(
+  not exists(select 1 from public.wedding_projects where customer_id='10000000-0000-4000-8000-000000000008')
+  and not exists(select 1 from public.enquiries where customer_id='10000000-0000-4000-8000-000000000008')
+  and not exists(select 1 from public.lead_conversions where lead_id='40000000-0000-4000-8000-000000000011')
+  and not exists(select 1 from public.lead_inquiries where id='40000000-0000-4000-8000-000000000011' and converted_at is not null),
+  'no partial project, enquiry or audit remains after audit-insert failure'
+);
+
+select set_config('app.test_fail_point','lead_inquiries',true);
+select throws_ok(
+  'select public.convert_consented_lead(''40000000-0000-4000-8000-000000000012'',''10000000-0000-4000-8000-000000000009'',''10000000-0000-4000-8000-000000000001'',''40000000-0000-4000-8000-000000000012'')',
+  'P0001','injected_conversion_failure','failure after audit insert aborts conversion'
+);
+select ok(
+  not exists(select 1 from public.wedding_projects where customer_id='10000000-0000-4000-8000-000000000009')
+  and not exists(select 1 from public.enquiries where customer_id='10000000-0000-4000-8000-000000000009')
+  and not exists(select 1 from public.lead_conversions where lead_id='40000000-0000-4000-8000-000000000012')
+  and not exists(select 1 from public.lead_inquiries where id='40000000-0000-4000-8000-000000000012' and converted_at is not null),
+  'no partial project, enquiry or audit remains after lead-marker failure'
+);
 
 select * from finish();
 rollback;
