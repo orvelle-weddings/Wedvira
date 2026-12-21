@@ -48,6 +48,14 @@ Deno.serve(async (req: Request) => {
   if (amountPaise !== record.amount_inr * 100) return json({ error: "Payment amount mismatch" }, 400);
 
   const auth = "Basic " + btoa(`${keyId}:${keySecret}`);
+  const paymentResp = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, { headers: { Authorization: auth } });
+  const verifiedPayment = await paymentResp.json();
+  if (!paymentResp.ok || verifiedPayment.id !== paymentId || verifiedPayment.order_id !== orderId ||
+      verifiedPayment.status !== "captured" || verifiedPayment.amount !== amountPaise ||
+      verifiedPayment.currency !== "INR" || verifiedPayment.captured !== true) {
+    return json({ error: "Razorpay payment verification failed" }, 400);
+  }
+
   const orderResp = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, { headers: { Authorization: auth } });
   const order = await orderResp.json();
   const planCode = order?.notes?.plan_code;
