@@ -103,6 +103,59 @@ jobs:
             exit 1
           fi
 
+      - name: Prepare concurrent lead conversion fixture
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182001_assisted_lead_conversion_concurrency_setup.sql
+
+      - name: Verify concurrent idempotent lead conversion
+        run: |
+          set -euo pipefail
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-a.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_a=$!
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-b.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_b=$!
+          wait "$pid_a"
+          wait "$pid_b"
+          cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json"
+          false_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": false' | wc -l)
+          true_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": true' | wc -l)
+          if [ "$false_count" -ne 1 ] || [ "$true_count" -ne 1 ]; then
+            echo "Expected exactly one new conversion and one idempotent replay."
+            exit 1
+          fi
+          counts=$(docker exec wedvira-pgtap psql -X -qAt -F '|' -U postgres -d wedvira_test -c "
+            select
+              (select count(*) from public.lead_conversions where lead_id='41000000-0000-4000-8000-000000000001'),
+              (select count(*) from public.wedding_projects where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select count(*) from public.enquiries where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select (converted_at is not null)::int from public.lead_inquiries where id='41000000-0000-4000-8000-000000000001');
+          ")
+          if [ "$counts" != "1|1|1|1" ]; then
+            echo "Concurrent conversion created unexpected records: $counts"
+            exit 1
+          fi
+
       - name: Stop isolated PostgreSQL test database
         if: always()
         run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
