@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requiresVendorSharingConsent } from "../match-wedding-lead/consent.ts";
+import { shouldRunVendorMatching } from "./consent.ts";
 const allowedOrigins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-3kivwoe5q-jivman09-6872.vercel.app","https://wedvira-manpdwwbv-jivman09-6872.vercel.app","https://wedvira-b2oriarhp-jivman09-6872.vercel.app","https://wedvira-new.vercel.app","https://wedvira-new-jivman09-6872.vercel.app","https://wedvira-l1ospf7pa-jivman09-6872.vercel.app","https://wedvira-g4j046pnl-jivman09-6872.vercel.app"]);
 const reply=(body:unknown,status:number,headers:Record<string,string>)=>new Response(JSON.stringify(body),{status,headers});
 Deno.serve(async(req:Request)=>{
@@ -46,18 +46,31 @@ Deno.serve(async(req:Request)=>{
   const utm_campaign=body.utm_campaign?String(body.utm_campaign).slice(0,120):null;
   const{data:org,error:orgError}=await supabase.from("organizations").select("id").eq("slug","wedvira").eq("status","active").maybeSingle();
   if(orgError)throw orgError;if(!org)return reply({error:"Enquiry service is temporarily unavailable."},503,headers);
-  let duplicateQuery=supabase.from("lead_inquiries").select("id,created_at").eq("organization_id",org.id).eq("phone",phone).ilike("full_name",full_name).gte("created_at",new Date(Date.now()-10*60*1000).toISOString()).order("created_at",{ascending:false}).limit(1);
+  let duplicateQuery=supabase.from("lead_inquiries").select("id,created_at,consent_to_share").eq("organization_id",org.id).eq("phone",phone).ilike("full_name",full_name).gte("created_at",new Date(Date.now()-10*60*1000).toISOString()).order("created_at",{ascending:false}).limit(1);
   duplicateQuery=city===null?duplicateQuery.is("city",null):duplicateQuery.eq("city",city);
   duplicateQuery=event_date===null?duplicateQuery.is("event_date",null):duplicateQuery.eq("event_date",event_date);
   const{data:duplicate,error:duplicateError}=await duplicateQuery.maybeSingle();
   if(duplicateError)throw duplicateError;
-  if(duplicate)return reply({ok:true,duplicate:true,enquiry_id:duplicate.id,created_at:duplicate.created_at},200,headers);
-  const{data,error}=await supabase.from("lead_inquiries").insert({organization_id:org.id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,categories,message,source,referral_code,landing_path,utm_campaign,country_code,currency_code,event_types,coordination_mode,consent_to_share,consent_to_contact}).select("id,created_at").single();
-  if(error)throw error;
+  let leadRecord:{id:string;created_at:string};
+  const isDuplicate=!!duplicate;
+  if(duplicate){
+   leadRecord={id:duplicate.id,created_at:duplicate.created_at};
+   if(duplicate.consent_to_share!==consent_to_share){
+    const{error:updateConsentError}=await supabase.from("lead_inquiries").update({consent_to_share}).eq("id",duplicate.id).eq("organization_id",org.id);
+    if(updateConsentError)throw updateConsentError;
+   }
+  }else{
+   const{data:createdLead,error:createError}=await supabase.from("lead_inquiries").insert({organization_id:org.id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,categories,message,source,referral_code,landing_path,utm_campaign,country_code,currency_code,event_types,coordination_mode,consent_to_share,consent_to_contact}).select("id,created_at").single();
+   if(createError)throw createError;
+   leadRecord=createdLead;
+  }
   // Automatically rank active, verified and published vendors after a new enquiry.
   // This stores internal matches only; it does not disclose customer details or contact vendors.
   let matched_count=0,matching_pending=false;
-  if(!requiresVendorSharingConsent(consent_to_share)){
+  if(!shouldRunVendorMatching(consent_to_share)){
+   const{error:revokeError}=await supabase.from("lead_vendor_matches").delete().eq("lead_id",leadRecord.id);
+   if(revokeError)throw revokeError;
+  }else{
    try{
    const{data:vendors,error:vendorError}=await supabase.from("vendor_profiles")
     .select("id,display_name,primary_category,categories,starting_price,currency,organizations!inner(service_city,service_areas,status),vendor_services(id,category,price_from,currency,is_active)")
@@ -83,13 +96,13 @@ Deno.serve(async(req:Request)=>{
     return{vendor_id:v.id,score,reasons:{matching_categories:hits,location_match:locationHit,budget_match:budgetScore===20?"within_range":budgetScore===8?"price_unknown":budgetScore===5?"currency_mismatch":"outside_range",date_availability:"needs_confirmation"}};
    }).filter((x:any)=>x.score>0 && (x.reasons.matching_categories.length>0 || x.reasons.location_match || x.reasons.budget_match==="within_range")).sort((a:any,b:any)=>b.score-a.score).slice(0,30);
    if(ranked.length){
-    const rows=ranked.map((x:any)=>({lead_id:data.id,vendor_id:x.vendor_id,match_score:x.score,match_reasons:x.reasons,availability_status:"needs_confirmation",outreach_status:"not_contacted",updated_at:new Date().toISOString()}));
+    const rows=ranked.map((x:any)=>({lead_id:leadRecord.id,vendor_id:x.vendor_id,match_score:x.score,match_reasons:x.reasons,availability_status:"needs_confirmation",outreach_status:"not_contacted",updated_at:new Date().toISOString()}));
     const{error:matchError}=await supabase.from("lead_vendor_matches").upsert(rows,{onConflict:"lead_id,vendor_id"});
     if(matchError)throw matchError;
     matched_count=ranked.length;
    }
   }catch(matchError){matching_pending=true;console.error("automatic vendor matching deferred",matchError)}
   }
-  return reply({ok:true,enquiry_id:data.id,created_at:data.created_at,matched_count,matching_pending,requires_consent:requiresVendorSharingConsent(consent_to_share)},201,headers);
+  return reply({ok:true,duplicate:isDuplicate,enquiry_id:leadRecord.id,created_at:leadRecord.created_at,matched_count,matching_pending,requires_consent:!shouldRunVendorMatching(consent_to_share)},isDuplicate?200:201,headers);
  }catch(error){console.error("public-lead-intake failed",error);return reply({error:"Unable to submit enquiry right now. Please try again or WhatsApp WEDVIRA."},500,headers)}
 });
