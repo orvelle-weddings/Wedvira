@@ -2,15 +2,16 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { shouldRunVendorMatching } from "./consent.ts";
 import { normalizeWeddingCategories } from "../../../src/lib/wedvira-categories.ts";
-const allowedOrigins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-3kivwoe5q-jivman09-6872.vercel.app","https://wedvira-manpdwwbv-jivman09-6872.vercel.app","https://wedvira-b2oriarhp-jivman09-6872.vercel.app","https://wedvira-new.vercel.app","https://wedvira-new-jivman09-6872.vercel.app","https://wedvira-l1ospf7pa-jivman09-6872.vercel.app","https://wedvira-g4j046pnl-jivman09-6872.vercel.app"]);
+const allowedOrigins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-new.vercel.app","https://wedvira-new-jivman09-6872.vercel.app"]);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
 const reply=(body:unknown,status:number,headers:Record<string,string>)=>new Response(JSON.stringify(body),{status,headers});
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin")??"";
  const headers:Record<string,string>={"Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"content-type, apikey","Access-Control-Max-Age":"86400","Content-Type":"application/json","Cache-Control":"no-store"};
- if(allowedOrigins.has(origin))headers["Access-Control-Allow-Origin"]=origin;
+ if(isAllowedOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
  if(req.method!=="POST")return reply({error:"Method not allowed"},405,headers);
- if(origin&&!allowedOrigins.has(origin))return reply({error:"Origin not allowed"},403,headers);
+ if(origin&&!isAllowedOrigin(origin))return reply({error:"Origin not allowed"},403,headers);
  try{
   const raw=await req.text();if(raw.length>20000)return reply({error:"Enquiry is too large."},413,headers);
   let body:Record<string,unknown>;try{body=JSON.parse(raw)}catch{return reply({error:"Invalid request."},400,headers)}
