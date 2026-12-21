@@ -1,6 +1,16 @@
 # WEDVIRA assisted-lead conversion — implementation contract
 
-Status: design artifact only. Not a migration; not applied to Supabase.
+Status as of 2026-12-21: implementation migrations are applied to the WEDVIRA Supabase production project and the conversion/admin/vendor Edge Functions are deployed. The development-branch UI is not yet live because Vercel's daily deployment API limit is active. This document remains the behavioral contract; do not replay the already-applied migrations.
+
+## Implementation record
+- Applied migration versions: `20261221182211_assisted_lead_conversion` and `20261221182237_index_lead_conversion_audit_fks`.
+- Database API: `private.convert_consented_lead(uuid, uuid, uuid, uuid)`, exposed through the service-role-only `public.convert_consented_lead(uuid, uuid, uuid, uuid)` wrapper.
+- Edge Functions deployed: `convert-consented-lead`, `admin-leads`, and updated `vendor-submit-quote` (structured enquiry categories are returned to vendors).
+- Development UI: admin lead conversion controls and structured categories in the vendor quote inbox are committed on `build/wedvira-platform-foundation`.
+- Verification: 46 pgTAP assertions, failure-injection rollback checks, concurrent duplicate conversion, Edge Function checks, TypeScript and Next.js production build have passed in the current CI run; portable Docker runtime smoke tests are still running.
+- Conversion creates a wedding project and a categorized enquiry with consent-gated vendor matches. It does not create a booking; booking/payment remains a separate customer/vendor workflow.
+- A separate post-conversion consent-revocation workflow is still required for outstanding vendor matches. Do not imply that information already viewed by a vendor can be recalled.
+- Migration-history limitation: Supabase reports 48 applied migration versions, while this branch contains only 6 corresponding SQL migration files. The 42 historical SQL files are absent; do not treat a clean database replay as reproducible until the migration history is restored or a reviewed schema baseline is created.
 
 ## Why conversion is a privileged operation
 Public CRM records live in `public.lead_inquiries`. Vendor quote and customer acceptance workflows use the separate `enquiries` / `enquiry_vendor_matches` / `quotes` / `bookings` family. Live `customer-wedding` v12 cannot safely be reused as a public-lead conversion endpoint: it creates its own project/enquiry, is scoped to the signed-in customer, and its current input model is INR-only.
