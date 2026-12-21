@@ -24,6 +24,9 @@ type Lead = {
   assigned_to: string | null;
   follow_up_at: string | null;
   internal_notes: string | null;
+  converted_at?: string | null;
+  converted_project_id?: string | null;
+  converted_enquiry_id?: string | null;
   created_at: string;
 };
 
@@ -57,6 +60,8 @@ export default function AdminLeadsPage() {
   const [notificationNotice, setNotificationNotice] = useState("");
   const [handoffData, setHandoffData] = useState<Record<string, HandoffState>>({});
   const [handoffLoading, setHandoffLoading] = useState<string | null>(null);
+  const [conversionUserIds, setConversionUserIds] = useState<Record<string, string>>({});
+  const [conversionLoading, setConversionLoading] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -187,6 +192,36 @@ export default function AdminLeadsPage() {
     }
   }
 
+  async function convertLead(lead: Lead) {
+    const db = getSupabase();
+    if (!db) { setNotice("WEDVIRA connection is unavailable."); return; }
+    const customerUserId = (conversionUserIds[lead.id] ?? "").trim();
+    if (!customerUserId) { setNotice("Enter the existing customer Auth user ID before conversion."); return; }
+    if (!window.confirm("Confirm that this verified customer account belongs to the person who submitted this lead (" + (lead.email || "no lead email") + ")? WEDVIRA will verify the account email before creating the project.")) return;
+
+    setConversionLoading(lead.id);
+    setNotice("");
+    try {
+      const { data, error } = await db.functions.invoke("convert-consented-lead", {
+        body: {
+          lead_id: lead.id,
+          customer_user_id: customerUserId,
+          confirm_customer_identity: true,
+          idempotency_key: lead.id,
+        },
+      });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || "Lead conversion failed.");
+      await load();
+      setNotice(data.already_converted
+        ? "This lead was already converted. The existing project and enquiry were returned safely."
+        : "Lead converted successfully. " + Number(data.vendor_match_count ?? 0) + " eligible vendor matches were created.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Lead conversion failed.");
+    } finally {
+      setConversionLoading(null);
+    }
+  }
+
   const visible = leads;
 
   return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
@@ -261,6 +296,42 @@ export default function AdminLeadsPage() {
             })}
             {handoffData[lead.id] && handoffData[lead.id].matches.length === 0 && <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><p style={{ fontSize: 12, color: "#657187", margin: 0 }}>No vendor matches are available yet.</p><button type="button" disabled={lead.consent_to_share !== true || handoffLoading === lead.id} onClick={() => void runLeadMatching(lead.id)} style={{ border: "1px solid #cbd5e1", borderRadius: 8, background: "white", padding: "7px 10px", cursor: "pointer" }}>{handoffLoading === lead.id ? "Matching…" : "Run vendor matching"}</button></div>}
           </section>
+          {lead.converted_at ? (
+            <div role="status" style={{ marginTop: 13, padding: 12, border: "1px solid #cfe3d4", borderRadius: 10, background: "#f0f8f2", color: "#245b36", fontSize: 13 }}>
+              <b>Converted to customer project</b>
+              <div style={{ marginTop: 4 }}>Project ID: {lead.converted_project_id || "Recorded"} · Enquiry ID: {lead.converted_enquiry_id || "Recorded"}</div>
+              <div style={{ marginTop: 3 }}>Converted {date(lead.converted_at)}</div>
+            </div>
+          ) : lead.status === "qualified" && lead.consent_to_share === true && lead.consent_to_contact === true ? (
+            <section style={{ marginTop: 13, padding: 12, border: "1px solid #dce1e8", borderRadius: 10, background: "#fbfcfe" }}>
+              <b style={{ fontSize: 13 }}>Convert qualified lead to customer project</b>
+              <p style={{ color: "#657187", fontSize: 12, lineHeight: 1.5, margin: "5px 0 10px" }}>
+                Requires the existing customer Auth user ID. The server checks the account's verified email against this lead; email-only linking is not allowed.
+              </p>
+              {lead.email ? (
+                <div style={{ display: "flex", gap: 9, flexWrap: "wrap" }}>
+                  <input
+                    aria-label={"Customer Auth user ID for " + lead.full_name}
+                    value={conversionUserIds[lead.id] ?? ""}
+                    onChange={e => setConversionUserIds(current => ({ ...current, [lead.id]: e.target.value }))}
+                    placeholder="Customer Auth user UUID"
+                    disabled={conversionLoading === lead.id}
+                    style={{ flex: "1 1 280px", minWidth: 0, border: "1px solid #dce1e8", borderRadius: 8, padding: "9px 10px", fontSize: 13 }}
+                  />
+                  <button
+                    type="button"
+                    disabled={conversionLoading === lead.id || !conversionUserIds[lead.id]?.trim()}
+                    onClick={() => void convertLead(lead)}
+                    style={{ border: "1px solid #18243a", borderRadius: 8, background: "#18243a", color: "white", padding: "9px 12px", cursor: conversionLoading === lead.id ? "wait" : "pointer", opacity: conversionLoading === lead.id ? 0.65 : 1 }}
+                  >
+                    {conversionLoading === lead.id ? "Converting…" : "Convert to project"}
+                  </button>
+                </div>
+              ) : (
+                <div style={{ color: "#8b4429", fontSize: 12 }}>Cannot convert: this lead has no email for verified customer identity matching.</div>
+              )}
+            </section>
+          ) : null}
           {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.map(weddingCategoryLabel).join(", ")}</p>}
           {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginTop: 14 }}>
