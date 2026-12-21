@@ -16,6 +16,9 @@
 - PostgreSQL extensions: pg_cron 1.6.4, pg_net 0.20.4, pg_stat_statements 1.11, pgcrypto 1.3, plpgsql 1.0, supabase_vault 0.3.2, uuid-ossp 1.1.
 - cron.job exists but currently contains zero scheduled jobs.
 - vault.secrets exists but currently contains zero rows.
+- Three custom Storage object policies exist: wedding_cloud_delete_own_folder, wedding_cloud_read_own_folder and wedding_cloud_upload_own_folder.
+- Two application Auth-user triggers exist: on_auth_user_created and trg_provision_wedvira_founder. The latter calls provision_wedvira_founder_workspace, whose live definition contains hard-coded founder account/contact details and was intentionally excluded from the shared schema snapshot. Preserve it only in the owner's encrypted recovery materials; redact or redesign those values before placing any function definition in Git.
+- Storage also has platform-managed internal triggers. Do not copy or recreate Supabase-managed Storage triggers from an auth/storage schema dump.
 - Storage bucket: wedding-cloud; private; 50 MiB maximum object size; allowed types are JPEG, PNG, WebP, PDF, DOCX and XLSX.
 - storage.objects currently contains zero objects.
 - LeadSetu and NeoDove integration records are marked active, but both last_received_at values are null and lead_source_events contains zero rows. Do not treat either source as live-tested until a real signed test event is received and replay/idempotency is verified.
