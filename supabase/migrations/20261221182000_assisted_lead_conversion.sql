@@ -303,9 +303,9 @@ returns jsonb
 language sql
 security invoker
 set search_path = ''
-as $
+as $$
   select private.convert_consented_lead($1, $2, $3, $4);
-$;
+$$;
 
 revoke all on function public.convert_consented_lead(uuid, uuid, uuid, uuid) from public, anon, authenticated;
 grant execute on function public.convert_consented_lead(uuid, uuid, uuid, uuid) to service_role;
