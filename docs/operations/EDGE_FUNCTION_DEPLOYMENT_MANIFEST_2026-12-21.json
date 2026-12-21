@@ -2,7 +2,7 @@
   "project_id": "jijqvteqnjozjdfrzynr",
   "captured_at": "2026-12-21",
   "source_branch": "build/wedvira-platform-foundation",
-  "note": "Live deployment metadata. Source parity was checked by comparing each live index.ts with the GitHub backup; notification-worker was restored to exact live source before this manifest was written.",
+  "note": "Live deployment metadata. Source parity was checked by comparing each live index.ts with the GitHub backup; notification-worker was restored to exact live source before this manifest was written. A proposed LeadSetu field-mapping fix is now staged on the development branch and is not deployed; live parity for lead-source-webhook is intentionally false until owner-approved deployment and post-deploy verification.",
   "functions": [
     {
       "slug": "notification-worker",
@@ -114,7 +114,9 @@
       "verify_jwt": false,
       "sha256": "3160bba083d1fa515bea0cfd4b2c97bb8af376211462b5a6bd19135bfafa1c15",
       "source_path": "supabase/functions/lead-source-webhook/index.ts",
-      "source_backup_exact": true
+      "source_backup_exact": false,
+      "branch_source_status": "proposed_not_deployed",
+      "note": "Development branch adds contract.ts to accept documented data.lead.title fallback and preserves explicit consent. Live deployment remains version 4 until separately approved."
     },
     {
       "slug": "admin-notifications",
