@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { normalizeWeddingCategory } from "../../../src/lib/wedvira-categories.ts";
 
 const allowedOrigins = new Set(["https://wedvira-preview.vercel.app","https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-manpdwwbv-jivman09-6872.vercel.app","https://wedvira-b2oriarhp-jivman09-6872.vercel.app","https://wedvira-new.vercel.app","https://wedvira-new-jivman09-6872.vercel.app","https://wedvira-l1ospf7pa-jivman09-6872.vercel.app","https://wedvira-g4j046pnl-jivman09-6872.vercel.app"]);
 const isAllowedOrigin = (origin:string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
@@ -38,11 +39,11 @@ Deno.serve(async (req: Request) => {
     try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid request." }, 400, headers); }
 
     const business_name = String(body.business_name ?? "").trim();
-    const category = String(body.category ?? "").trim().toLowerCase();
+    const category = normalizeWeddingCategory(body.category);
     const city = body.city ? String(body.city).trim() : null;
     const phone = body.phone ? String(body.phone).trim() : null;
     const portfolio_url = body.portfolio_url ? String(body.portfolio_url).trim() : null;
-    const allowedCategories = new Set(["venue","photography","videography","makeup","decor","catering","jewellery","mehendi","music","entertainment","planner","other"]);
+    const allowedCategories = new Set(["venue","photography","videography","makeup","decor","catering","jewellery","mehendi","music","entertainment","planner","bridal_wear","groom_wear","invitations","other"]);
     if (business_name.length < 2 || business_name.length > 160) return reply({ error: "Enter a valid business name." }, 400, headers);
     if (!allowedCategories.has(category)) return reply({ error: "Choose a valid vendor category." }, 400, headers);
     if (city && city.length > 120) return reply({ error: "City name is too long." }, 400, headers);
