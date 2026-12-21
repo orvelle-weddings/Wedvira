@@ -28,6 +28,8 @@ type Lead = {
 };
 
 type TeamMember = { id: string; label: string; role: string };
+type HandoffMatch = { vendor_id: string; match_score: number; match_reasons: Record<string, unknown>; vendor_profiles: { id: string; display_name: string; verification_status: string; is_published: boolean; organizations: { status: string } | { status: string }[] } };
+type HandoffState = { matches: HandoffMatch[]; handoffs: { vendor_id: string; status: string }[] };
 
 const money = (value: number | null) => value == null ? "Not provided" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 const date = (value: string | null) => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
@@ -53,6 +55,8 @@ export default function AdminLeadsPage() {
   const [saving, setSaving] = useState<string | null>(null);
   const [processingNotifications, setProcessingNotifications] = useState(false);
   const [notificationNotice, setNotificationNotice] = useState("");
+  const [handoffData, setHandoffData] = useState<Record<string, HandoffState>>({});
+  const [handoffLoading, setHandoffLoading] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -133,6 +137,39 @@ export default function AdminLeadsPage() {
     }
   }
 
+  async function loadHandoffOptions(leadId: string) {
+    const db = getSupabase();
+    if (!db) return;
+    setHandoffLoading(leadId);
+    setNotice("");
+    try {
+      const { data, error } = await db.functions.invoke("admin-lead-handoff?lead_id=" + encodeURIComponent(leadId), { method: "GET" });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || "Could not load vendor matches.");
+      setHandoffData(current => ({ ...current, [leadId]: { matches: data.matches ?? [], handoffs: data.handoffs ?? [] } }));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not load vendor matches.");
+    } finally {
+      setHandoffLoading(null);
+    }
+  }
+
+  async function assignVendor(leadId: string, vendorId: string) {
+    const db = getSupabase();
+    if (!db) return;
+    setHandoffLoading(leadId);
+    setNotice("");
+    try {
+      const { data, error } = await db.functions.invoke("admin-lead-handoff", { body: { lead_id: leadId, vendor_id: vendorId } });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || "Vendor handoff failed.");
+      await loadHandoffOptions(leadId);
+      setNotice("Lead shared with the selected vendor. Customer consent was verified.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Vendor handoff failed.");
+    } finally {
+      setHandoffLoading(null);
+    }
+  }
+
   const visible = leads;
 
   return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
@@ -190,6 +227,23 @@ export default function AdminLeadsPage() {
                   : "Sharing consent unavailable — verify before vendor sharing"}
             </div>
           </div>
+          <section style={{ marginTop: 13, padding: 12, border: "1px solid #dce1e8", borderRadius: 10, background: "#fbfcfe" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <div><b style={{ fontSize: 13 }}>Vendor handoff</b><div style={{ color: "#657187", fontSize: 12, marginTop: 3 }}>{lead.consent_to_share === true ? "Sharing consent verified. Choose an eligible matched vendor." : "Blocked until the customer explicitly opts in to vendor sharing."}</div></div>
+              <button type="button" disabled={lead.consent_to_share !== true || handoffLoading === lead.id} onClick={() => void loadHandoffOptions(lead.id)} style={{ border: "1px solid #cbd5e1", borderRadius: 8, background: "white", padding: "8px 11px", cursor: "pointer" }}>{handoffLoading === lead.id ? "Loading…" : "Load vendor matches"}</button>
+            </div>
+            {handoffData[lead.id]?.matches?.map(match => {
+              const vendor = match.vendor_profiles;
+              const vendorOrg = Array.isArray(vendor.organizations) ? vendor.organizations[0] : vendor.organizations;
+              const active = handoffData[lead.id].handoffs.some(item => item.vendor_id === match.vendor_id && item.status === "active");
+              const eligible = vendor.verification_status === "verified" && vendor.is_published === true && vendorOrg?.status === "active";
+              return <div key={match.vendor_id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, paddingTop: 10, marginTop: 10, borderTop: "1px solid #e5eaf0", flexWrap: "wrap" }}>
+                <div><b style={{ fontSize: 13 }}>{vendor.display_name}</b><div style={{ fontSize: 12, color: "#657187" }}>Match score {match.match_score} · {eligible ? "Verified and published" : "Not eligible"}</div></div>
+                <button type="button" disabled={!eligible || lead.consent_to_share !== true || active || handoffLoading === lead.id} onClick={() => void assignVendor(lead.id, match.vendor_id)} style={{ border: "1px solid #18243a", borderRadius: 8, background: active ? "#eaf4ed" : "#18243a", color: active ? "#24633b" : "white", padding: "8px 11px", cursor: "pointer" }}>{active ? "Shared" : "Share enquiry"}</button>
+              </div>;
+            })}
+            {handoffData[lead.id] && handoffData[lead.id].matches.length === 0 && <p style={{ fontSize: 12, color: "#657187" }}>No vendor matches are available yet. Run matching first.</p>}
+          </section>
           {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.map(weddingCategoryLabel).join(", ")}</p>}
           {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginTop: 14 }}>
