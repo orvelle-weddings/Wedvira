@@ -1,5 +1,5 @@
 -- WEDVIRA vendor portfolio storage (private bucket; public assets are signed only after publication).
--- Apply through a reviewed Supabase migration. This file is intentionally not applied to production here.
+-- Matches the production-applied migration version 20261221063653. Keep this file in sync with the live migration history.
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
