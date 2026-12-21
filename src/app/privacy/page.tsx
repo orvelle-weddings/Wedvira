@@ -2,7 +2,7 @@ export default function Privacy() {
   return (
     <main className="legal-page">
       <a href="/">← WEDVIRA</a>
-      <p className="legal-eyebrow">DRAFT FOR LEGAL REVIEW · LAST UPDATED 21 DECEMBER 2026</p>
+      <p className="legal-eyebrow">DRAFT FOR LEGAL REVIEW · LAST UPDATED 22 DECEMBER 2026</p>
       <h1>Privacy notice</h1>
       <p>
         This notice explains how WEDVIRA collects, uses, stores and shares information when
@@ -12,9 +12,11 @@ export default function Privacy() {
 
       <h2>1. Who operates WEDVIRA</h2>
       <p>
-        WEDVIRA is operated by <strong>[Insert the full legal name of the operating entity]</strong>,
-        with its registered office at <strong>[Insert registered business address]</strong>.
-        For privacy questions or requests, contact <a href="mailto:info.wedvira@gmail.com">info.wedvira@gmail.com</a>.
+        WEDVIRA is the operating name of the wedding planning and vendor-discovery platform.
+        WEDVIRA is based in Mumbai, Maharashtra, India. For privacy questions or requests,
+        contact <a href="mailto:info.wedvira@gmail.com">info.wedvira@gmail.com</a> or call
+        <a href="tel:+919604848427"> +91 9604848427</a>. This location is a general business
+        location and is not represented as a registered-office address.
       </p>
 
       <h2>2. Information we collect</h2>
@@ -64,8 +66,8 @@ export default function Privacy() {
         or withdraw consent for future processing that relies on consent. Some records may
         need to be retained where required by law or for legitimate security, accounting or
         dispute-resolution purposes. Contact <a href="mailto:info.wedvira@gmail.com">info.wedvira@gmail.com</a>
-        and identify the account or enquiry concerned. We may need to verify your identity
-        before acting on a request.
+        or call <a href="tel:+919604848427">+91 9604848427</a> and identify the account or
+        enquiry concerned. We may need to verify your identity before acting on a request.
       </p>
 
       <h2>7. Cookies and local storage</h2>
@@ -85,15 +87,17 @@ export default function Privacy() {
       <h2>9. Changes and grievances</h2>
       <p>
         We may update this notice when our services or legal requirements change. The
-        current version will be published on this page with its revision date. The
-        operating entity must appoint and publish the details of its privacy grievance
-        contact before launch: <strong>[Insert designated grievance contact and response process]</strong>.
+        current version will be published on this page with its revision date. Privacy
+        requests and concerns can be sent to info.wedvira@gmail.com or +91 9604848427.
+        Before public launch, WEDVIRA must confirm and publish any formally required
+        grievance-officer designation and response process.
       </p>
 
       <p className="legal-review-note">
-        Launch gate: this is a working draft, not legal advice. Complete the bracketed
-        operator details, confirm actual service providers and retention periods, and obtain
-        review by qualified Indian privacy counsel before publishing as the final notice.
+        Launch gate: this is a working draft, not legal advice. Confirm the operating
+        entity's registered details, formal grievance contact, service providers and
+        retention periods, and obtain review by qualified Indian privacy counsel before
+        publishing as the final notice.
       </p>
     </main>
   );
