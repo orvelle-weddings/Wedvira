@@ -17,7 +17,7 @@
 - cron.job exists but currently contains zero scheduled jobs.
 - vault.secrets exists but currently contains zero rows.
 - Three custom Storage object policies exist: wedding_cloud_delete_own_folder, wedding_cloud_read_own_folder and wedding_cloud_upload_own_folder.
-- Two application Auth-user triggers exist: on_auth_user_created and trg_provision_wedvira_founder. The latter calls provision_wedvira_founder_workspace, whose live definition contains hard-coded founder account/contact details and was intentionally excluded from the shared schema snapshot. Preserve it only in the owner's encrypted recovery materials; redact or redesign those values before placing any function definition in Git.
+- Two application Auth-user triggers exist: on_auth_user_created and trg_provision_wedvira_founder. The latter calls provision_wedvira_founder_workspace, whose live definition contains hard-coded founder account/contact details and was intentionally excluded from the shared schema snapshot. **This function definition has not yet been exported into owner-controlled encrypted recovery materials.** It remains an outstanding recovery task. Export it securely, keep the raw definition outside Git, and redact or redesign the hard-coded values before placing any function definition in Git.
 - Storage also has platform-managed internal triggers. Do not copy or recreate Supabase-managed Storage triggers from an auth/storage schema dump.
 - Storage bucket: wedding-cloud; private; 50 MiB maximum object size; allowed types are JPEG, PNG, WebP, PDF, DOCX and XLSX.
 - storage.objects currently contains zero objects.
@@ -128,4 +128,4 @@ Maintain at least two encrypted copies in separate owner-controlled locations, w
 - Current CLI database dump reference: https://supabase.com/docs/reference/cli/supabase-db-dump
 - Current CLI pull reference: https://supabase.com/docs/reference/cli/supabase-pull
 
-**Recovery status:** Source backup and Docker CI verification are complete. Full database export, custom Auth/Storage policy review, cron/Vault preservation, and isolated restore are still outstanding.
+**Recovery status:** Source backup and Docker CI verification are complete (latest GitHub CI run #131 passed, including portable Docker image build and runtime HTTP smoke test). Full database export, secure capture of the founder provisioning function, custom Auth/Storage policy review, cron/Vault preservation, and isolated restore are still outstanding. The Docker image has not yet been tested on an alternate owner-controlled host.
