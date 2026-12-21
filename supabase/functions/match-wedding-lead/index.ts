@@ -8,7 +8,7 @@ const allowedOrigins = new Set([
   "https://wedvira.com",
   "https://app.wedvira.com"
 ]);
-const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\\.vercel\\.app$/.test(origin);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
 const json = (body: unknown, status = 200, origin = "") => new Response(JSON.stringify(body), {
   status,
   headers: {
