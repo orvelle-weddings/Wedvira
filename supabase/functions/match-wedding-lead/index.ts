@@ -8,13 +8,14 @@ const allowedOrigins = new Set([
   "https://wedvira.com",
   "https://app.wedvira.com"
 ]);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\\.vercel\\.app$/.test(origin);
 const json = (body: unknown, status = 200, origin = "") => new Response(JSON.stringify(body), {
   status,
   headers: {
     "Content-Type": "application/json",
     "Cache-Control": "no-store",
     "Vary": "Origin",
-    ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(origin && isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "authorization, apikey, content-type"
   }
@@ -26,10 +27,10 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: {
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
-    ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {})
+    ...(origin && isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {})
   }});
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, origin);
-  if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed" }, 403);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin not allowed" }, 403);
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "Sign-in required" }, 401, origin);
   try {
