@@ -17,10 +17,15 @@ begin
 end
 $$;
 
-create schema if not exists auth;
+-- The Supabase PostgreSQL image pre-creates the auth schema and owns it with
+-- supabase_auth_admin. Create the minimal auth.users stub as that owner so
+-- the migration's FK can be validated without modifying any real auth data.
+set role supabase_auth_admin;
 create table if not exists auth.users (
   id uuid primary key
 );
+grant references on auth.users to postgres;
+reset role;
 
 create table if not exists public.organizations (
   id uuid primary key default gen_random_uuid(),
