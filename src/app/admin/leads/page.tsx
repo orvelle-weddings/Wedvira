@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { ArrowLeft, RefreshCw, ShieldCheck, ShieldAlert, Search } from "lucide-react";
+import { weddingCategoryLabel } from "@/lib/wedvira-categories";
 
 type Lead = {
   id: string;
@@ -189,7 +190,7 @@ export default function AdminLeadsPage() {
                   : "Sharing consent unavailable — verify before vendor sharing"}
             </div>
           </div>
-          {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.join(", ")}</p>}
+          {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.map(weddingCategoryLabel).join(", ")}</p>}
           {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginTop: 14 }}>
             <label style={{ display: "grid", gap: 5, fontSize: 12, color: "#657187" }}>FOLLOW-UP
