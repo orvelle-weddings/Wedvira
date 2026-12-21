@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { hasExplicitContactConsent, normalizeLeadName } from "./contract.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -83,11 +84,11 @@ Deno.serve(async (req: Request) => {
       .trim().slice(0, 200);
     if (!eventId) return json({ error: "A stable event id or lead id is required" }, 400);
 
-    const fullName = String(lead.full_name ?? lead.name ?? lead.customer_name ?? "").trim().slice(0, 120);
+    const fullName = normalizeLeadName(lead);
     const phone = String(lead.phone ?? lead.phone_number ?? lead.mobile ?? lead.mobile_number ?? "").trim().slice(0, 20);
     const email = lead.email ? String(lead.email).trim().slice(0, 254) : null;
     const city = lead.city ?? lead.location_city ?? null;
-    const consent = lead.consent_to_contact === true || lead.wedvira_contact_consent === true;
+    const consent = hasExplicitContactConsent(lead);
 
     if (fullName.length < 2 || !/^[0-9+() -]{8,20}$/.test(phone)) {
       return json({ error: "Valid full_name and phone are required" }, 400);
