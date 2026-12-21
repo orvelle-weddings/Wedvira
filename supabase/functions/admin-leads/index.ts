@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowedOrigins.has(origin)) return new Response(JSON.stringify({ error: "Origin not allowed" }), { status: 403, headers });
 
   const authorization = req.headers.get("Authorization") ?? "";
-  const token = authorization.replace(/^Bearer\\s+/i, "");
+  const token = authorization.replace(/^Bearer\s+/i, "");
   if (!token || token === authorization) return new Response(JSON.stringify({ error: "Sign-in required" }), { status: 401, headers });
 
   try {
