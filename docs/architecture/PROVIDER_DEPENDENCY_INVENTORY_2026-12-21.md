@@ -20,7 +20,7 @@ This inventory separates WEDVIRA-owned business records and rules from external 
 | Email notifications | Resend API | Notification outbox and message intent/status | External delivery provider. If not configured, messages remain queued/waiting for config; manual admin follow-up remains required. |
 | WhatsApp notifications | Meta WhatsApp Cloud API | Consent, notification outbox and delivery state | External channel and account/policy dependency. Keep email/in-app/manual fallback; no claim of provider independence. |
 | Digital product payments | Razorpay Edge Functions exist in Supabase | Payment ledger tables and subscription activation routine | Two Razorpay functions are active, but no frontend invocation was found in the inspected application source. They are not approved for WEDVIRA product checkout. Do not wire or enable; Google Play one-time billing is the owner requirement where Play policy applies. |
-| Deno module distribution | esm.sh import used by notification worker | Function source | The Supabase JS import was pinned to exact version 2.120.1 to avoid floating @2 resolution. CDN availability remains an external dependency. |
+| Deno module distribution | esm.sh import used by notification worker | Function source | The live worker and its GitHub source backup currently use a floating @2 import, so dependency resolution is not fully reproducible. Pinning is a future release task after a controlled compatibility test; do not deploy a source-only change. |
 | Domains / DNS | wedvira.com and subdomains | Domain names, app routes and DNS documentation | Registrar and DNS account ownership/MFA and DNS export still need a separate check. |
 
 ## Verified application code changes in this audit
