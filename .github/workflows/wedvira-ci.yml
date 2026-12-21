@@ -25,10 +25,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # The repository currently contains incremental migrations that assume
-      # production baseline tables already exist. Test the handoff migration
-      # against an explicit disposable base-schema fixture instead of trying
-      # to replay incomplete production history from an empty Supabase stack.
       - name: Start isolated PostgreSQL test database
         run: |
           docker run --detach --name wedvira-pgtap \
@@ -44,19 +40,22 @@ jobs:
           docker logs wedvira-pgtap
           exit 1
 
+      - name: Create clean isolated test database
+        run: docker exec wedvira-pgtap createdb -U postgres -T template0 wedvira_test
+
       - name: Bootstrap isolated handoff test schema
         run: |
-          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/fixtures/consent_aware_handoffs_bootstrap.sql
 
       - name: Apply consent-aware handoff migration to isolated database
         run: |
-          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres \
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/migrations/20261221120000_add_consent_aware_lead_vendor_handoffs.sql
 
       - name: Run 15 pgTAP database assertions
         run: |
-          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d postgres \
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
           printf '%s\\n' "$output"
           if printf '%s\\n' "$output" | grep -q '^not ok '; then
