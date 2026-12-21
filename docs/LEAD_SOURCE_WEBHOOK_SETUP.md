@@ -6,11 +6,7 @@ The Supabase project has active integration records for:
 - NeoDove — `NeoDove WEDVIRA inbound`
 - LeadSetu — `LeadSetu WEDVIRA inbound`
 
-At the last live database check, both had `last_received_at = NULL` and no `lead_source_events`. Registration is not proof of delivery.
-
-## Important: use n8n as the provider adapter
-
-The receiver supports two authenticated paths: direct LeadSetu delivery with `X-LeadSetu-Signature` (HMAC-SHA256 over the exact raw body), or an adapter such as n8n forwarding a normalized payload with the provider-specific `x-wedvira-key`. NeoDove public setup instructions do not document a configurable custom header or signature, so use n8n as its inbound adapter. For LeadSetu, direct HMAC delivery is supported; use n8n when field normalization is needed. The adapter must verify the original LeadSetu HMAC before forwarding and must keep the WEDVIRA integration key in n8n credentials.
+An active integration record is only configuration state, not proof of delivery. Verify each provider using the checklist below. The last database verification found no received events and no populated `last_received_at` values.
 
 ## WEDVIRA receiver
 
@@ -20,39 +16,44 @@ Content-Type: application/json
 x-wedvira-key: <provider-specific WEDVIRA inbound key>
 ```
 
-Use the NeoDove key only for the NeoDove workflow and the LeadSetu key only for the LeadSetu workflow. The raw keys are not stored in this repository. Keep them in n8n credentials, never in URLs, exported workflow JSON, screenshots, or lead payloads.
+Use the NeoDove key only for NeoDove and the LeadSetu key only for LeadSetu when forwarding a normalized payload. The raw keys are not stored in this repository. Keep them in the provider's secure credential/header configuration, never in URLs, exported workflow JSON, screenshots, or lead payloads.
 
-## Provider-specific inbound setup
+## Provider-specific setup
 
-### LeadSetu
+### NeoDove — direct webhook (n8n relay not required)
 
-LeadSetu documents webhooks under **My account → Developer → Webhooks**. Add the n8n LeadSetu inbound webhook URL and subscribe to `lead.created` first. Its documented delivery format is `{"id","event","at","data"}`; it sends `X-LeadSetu-Signature: sha256=<HMAC_SHA256(secret, raw body)>`.
+NeoDove's official Workflow → Send Webhook documentation supports selecting custom headers, HTTP method, JSON format, and request data. Configure:
 
-In n8n:
-1. Receive the raw request body and signature header.
-2. Verify HMAC-SHA256 over the exact raw request bytes using the webhook secret configured in LeadSetu. Compare signatures safely; reject invalid/missing signatures before processing.
-3. Accept `lead.created` only for initial lead intake. Do not convert `lead.deleted` into a new lead.
-4. Map the actual sample `data` object from the LeadSetu test delivery into the normalized contract below. Do not assume field names until the account's test payload is inspected.
-5. Preserve the stable LeadSetu event/lead ID in `event_id` and `data.lead.id`.
-6. Forward to WEDVIRA with the LeadSetu-specific `x-wedvira-key` stored as an n8n credential.
+1. In NeoDove Admin Portal, open **Workflows** and create or edit a workflow triggered by **Lead Created**.
+2. Add the **Send Webhook** action.
+3. Set method to **POST** and URL to the WEDVIRA receiver above.
+4. Add header `x-wedvira-key` with the NeoDove-specific WEDVIRA inbound key.
+5. Set format to JSON and map the request body to the normalized contract below.
+6. Preserve a stable NeoDove lead ID in `event_id` and `data.lead.id`.
+7. Map `consent_to_contact` to literal boolean `true` only when the customer explicitly agreed to be contacted about this enquiry. Do not infer consent from a phone number or from the lead's existence.
+8. Set `consent_to_share` to literal boolean `true` only when there is a separate recorded vendor-sharing opt-in; otherwise set it to `false`.
+9. Save, enable the workflow, and use a provider-generated test lead with valid recorded consent.
 
-LeadSetu documents retry attempts after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours. Keep the event ID stable so WEDVIRA deduplication handles retries.
+NeoDove's separate Integrations → Webhook screen documents event triggers and URL setup. For this authenticated WEDVIRA receiver, prefer the **Workflow → Send Webhook** action because it explicitly exposes header configuration.
 
-### NeoDove
+Official NeoDove guide: https://docs.neodove.com/admin-portal/workflows/workflow-send-webhook-functionality
 
-NeoDove documents **Admin Portal → Integrations → Webhook**, selecting the event trigger, entering a webhook URL, saving, and turning the webhook on. Start with **Lead Create**.
+### LeadSetu — direct signed webhook
 
-1. Set the n8n NeoDove inbound webhook URL as the destination in NeoDove.
-2. Save and turn the webhook on.
-3. Use a long, unguessable per-integration path and n8n rate limiting; the public NeoDove documentation reviewed does not specify a signature header. Do not treat an obscure URL as equivalent to cryptographic authentication.
-4. Inspect a provider-generated test delivery and map the actual fields. Do not invent consent values or infer contact consent from the mere presence of a phone number.
-5. Preserve the stable NeoDove lead/event ID and forward using the NeoDove-specific WEDVIRA credential.
+LeadSetu can deliver directly when its webhook signing secret is configured in Supabase Edge Function secrets as `LEADSETU_WEBHOOK_SECRET`.
 
-If NeoDove's account exposes signed webhook or authentication options, enable them and validate them before accepting the event.
+1. In LeadSetu, open **My account → Developer → Webhooks**.
+2. Add the WEDVIRA receiver URL and subscribe to `lead.created`.
+3. Configure the exact same signing secret in Supabase as `LEADSETU_WEBHOOK_SECRET`.
+4. LeadSetu must send `X-LeadSetu-Signature: sha256=<hex HMAC-SHA256 of the exact raw request body>`.
+5. Map the event payload to the normalized contract below, preserving a stable event/lead ID.
+6. Include explicit `consent_to_contact: true` only when the customer has agreed to contact. Keep vendor-sharing consent false unless separately recorded.
+
+The receiver verifies the HMAC against the raw request body before parsing or storing the event. If field normalization is required, an n8n relay may be used, but it must first verify the original LeadSetu HMAC and then forward the normalized payload with the LeadSetu-specific `x-wedvira-key` stored as a secure credential. Never forward an unverified LeadSetu event.
 
 ## Normalized WEDVIRA JSON contract
 
-After authentication and field mapping, n8n should send:
+After authentication and field mapping, send:
 
 ```json
 {
@@ -90,7 +91,7 @@ Rules:
 
 - `201`: new lead accepted.
 - `200` with `duplicate: true`: already received; treat as successful delivery.
-- `401`: missing, invalid or inactive provider key.
+- `401`: missing, invalid or inactive provider key, or invalid LeadSetu signature.
 - `403`: explicit contact consent missing.
 - `400`: invalid payload or missing stable event ID.
 - `500`: transient processing failure; retry with the same event ID.
@@ -98,13 +99,13 @@ Rules:
 ## Verification checklist
 
 For each provider, do not mark the integration live until:
-- A provider-generated, consented test lead reaches n8n.
-- LeadSetu signature validation succeeds, or NeoDove's available authentication controls are verified.
-- n8n forwards the normalized lead to WEDVIRA and receives `201`.
+- A provider-generated, consented test lead is delivered.
+- LeadSetu HMAC validation succeeds, or NeoDove's configured `x-wedvira-key` header is verified.
+- WEDVIRA responds with `201` for a new lead.
 - `lead_source_events` records `status = processed`.
 - A matching `lead_inquiries` row appears with the correct provider `source`.
 - The integration's `last_received_at` is populated.
-- Replaying the same event ID does not create a second lead.
+- Replaying the same event ID returns `duplicate: true` and does not create a second lead.
 - A lead without contact consent is rejected and not inserted.
 
 Never send real customer data to vendors automatically. Vendor matching/sharing is separately consent-gated.
