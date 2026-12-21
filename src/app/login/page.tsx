@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import {getSupabase} from "@/lib/supabase";
 import {ArrowLeft,ArrowRight,Mail,ShieldCheck} from "lucide-react";
 
@@ -12,6 +12,12 @@ export default function LoginPage(){
   const[email,setEmail]=useState("");
   const[busy,setBusy]=useState(false);
   const[notice,setNotice]=useState("");
+  useEffect(()=>{
+    const params=new URLSearchParams(window.location.search);
+    const error=params.get("error");
+    if(error==="auth_config") setNotice("Secure sign-in is not configured yet. Please contact WEDVIRA support.");
+    else if(error==="auth_callback") setNotice("Your sign-in link could not be verified. It may have expired or already been used. Please request a fresh link.");
+  },[]);
   async function sendLink(e:React.FormEvent){
     e.preventDefault();
     setBusy(true);
