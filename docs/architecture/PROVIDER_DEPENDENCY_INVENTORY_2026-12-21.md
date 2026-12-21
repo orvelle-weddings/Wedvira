@@ -88,7 +88,7 @@ No webhook, database or provider settings were changed during this review.
 ### LeadSetu
 
 - Official developer docs describe webhook bodies as `{ id, event, at, data }` and the signature header as `X-LeadSetu-Signature: sha256=HMAC_SHA256(secret, raw body)`. The current Edge Function's raw-body HMAC check and `lead.created` event gate match that contract.
-- The same docs' CRM/Zapier example refers to `data.lead.title`, `data.lead.email`, and `data.lead.phone`. Current WEDVIRA mapping accepts name fields `full_name`, `name`, and `customer_name`, but does not accept `title`. This is a confirmed payload-mapping gap for that documented shape; do not claim LeadSetu is integration-ready until a reviewed mapping change is tested.
+- The same docs' CRM/Zapier example refers to `data.lead.title`, `data.lead.email`, and `data.lead.phone`. A development-branch fix now adds `title` as the final name fallback in a pure helper with Deno contract tests. It is not deployed to production; the live webhook remains unchanged until the new tests pass and a separate deployment is approved.
 - WEDVIRA also requires an explicit `consent_to_contact=true` or `wedvira_contact_consent=true`. The public LeadSetu webhook docs do not establish that either field is included by default. Do not weaken the consent requirement. Configure a documented/custom consent field or an upstream consent gate and test it before enabling the event.
 - Provider reference: https://leadsetu.io/developers
 
@@ -109,4 +109,4 @@ Use synthetic data only. For each provider:
 5. Send an event without explicit consent and confirm rejection with no lead created.
 6. Confirm the integration's `last_received_at` updates only after a successful accepted event.
 
-These are readiness criteria, not tests already completed. No provider credentials were retrieved or changed, and no live webhook was sent during this review.
+These are readiness criteria, not provider tests already completed. The proposed LeadSetu mapping change is branch-only; production source parity for this one function is intentionally marked pending deployment. No provider credentials were retrieved or changed, and no live webhook was sent during this review.
