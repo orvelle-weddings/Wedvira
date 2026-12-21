@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const allowedOrigins = new Set(["https://wedvira-preview.vercel.app","https://wedvira-4ymabne3u-jivman09-6872.vercel.app","https://wedvira-gpbvyquu3-jivman09-6872.vercel.app","https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-ozel3jijx-jivman09-6872.vercel.app"]);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
 const respond = (body: unknown, status: number, headers: Record<string,string>) =>
   new Response(JSON.stringify(body), { status, headers });
 
@@ -12,10 +13,10 @@ Deno.serve(async (req: Request) => {
     "Access-Control-Allow-Headers":"authorization, apikey, content-type",
     "Content-Type":"application/json","Cache-Control":"no-store"
   };
-  if (allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
   if (req.method === "OPTIONS") return new Response("ok",{headers});
   if (!["GET","PATCH"].includes(req.method)) return respond({error:"Method not allowed"},405,headers);
-  if (origin && !allowedOrigins.has(origin)) return respond({error:"Origin not allowed"},403,headers);
+  if (origin && !isAllowedOrigin(origin)) return respond({error:"Origin not allowed"},403,headers);
 
   const authorization = req.headers.get("Authorization") ?? "";
   const token = authorization.replace(/^Bearer\s+/i,"");
