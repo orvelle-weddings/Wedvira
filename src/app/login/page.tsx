@@ -31,14 +31,20 @@ export default function LoginPage(){
       return;
     }
     const next=safeNextPath();
-    const{error}=await db.auth.signInWithOtp({
-      email,
-      options:{
-        emailRedirectTo:window.location.origin+"/auth/callback?next="+encodeURIComponent(next)
-      }
-    });
-    setNotice(error?error.message:"Check your email and open the secure sign-in link on this same browser to finish signing in.");
-    setBusy(false);
+    try {
+      const{error}=await db.auth.signInWithOtp({
+        email,
+        options:{
+          emailRedirectTo:window.location.origin+"/auth/callback?next="+encodeURIComponent(next)
+        }
+      });
+      if(error) throw error;
+      setNotice("Check your email and open the secure sign-in link on this same browser to finish signing in.");
+    } catch(error) {
+      setNotice(error instanceof Error ? error.message : "We couldn't send your sign-in link. Please check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
   return <main className="auth-shell">
     <a href="/" className="back-link"><ArrowLeft size={16}/> Back to WEDVIRA</a>
