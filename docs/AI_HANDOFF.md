@@ -313,3 +313,11 @@ At the end:
 - This change is GitHub-branch-only until the website is deployed. The CI run for this exact commit had not appeared at checkpoint; do not claim it passed until observed.
 - No production writes, new migrations, Edge Function deployments or DNS changes were made. Supabase has no development branches available in this project, so a synthetic end-to-end booking test cannot safely be run against an isolated Supabase branch yet.
 - Next: verify CI for `a1c4aa38`, then inspect and test the couple-side booking view/cancellation and the vendor booking UI against a disposable staging environment. Keep production untouched until a reviewed release path is available.
+
+
+## 2026-12-21 couple + vendor booking actions
+- Vendor booking workspace now calls existing live `vendor-respond-booking` for requested booking confirm/decline and existing live `advance-booking-status` for vendor start/complete. Timeline reads use the existing participant-scoped `booking_events` SELECT policy.
+- Customer booking workspace now offers cancellation only for `requested` or `confirmed` records, asks for explicit browser confirmation, then calls existing live `advance-booking-status` with `customer_cancel`. The production RPC enforces customer ownership and writes the status/event transactionally.
+- Commits: vendor integration `a1c4aa38c5389d3c2a334fe7edae26d90cc3a674`; customer cancellation `45f9db4462f132787d85f7d68dac6f63e63b445a`.
+- CI for vendor-only commit was cancelled by the next push (run 50742302303). CI for latest application commit `45f9db44` is pending as run 50742373137 at checkpoint. Do not claim a pass until completed.
+- These are branch-only website changes. Existing Supabase RPCs/functions are already deployed; no new function or database deployment was performed.
