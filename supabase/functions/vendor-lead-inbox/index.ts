@@ -42,7 +42,7 @@ Deno.serve(async (req: Request) => {
     if(!ids.length) return reply({ok:true,vendor,leads:[]},200,origin);
     const {data:leads,error:leadError}=await db.from("lead_inquiries")
       .select("id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,currency_code,categories,message,created_at,consent_to_share")
-      .eq("organization_id",(member as any).organization_id).in("id",ids).eq("consent_to_share",true)
+      .in("id",ids).eq("consent_to_share",true)
       .order("created_at",{ascending:false});
     if(leadError) throw leadError;
     const activeIds=new Set((handoffs??[]).map((h:any)=>h.lead_id));
