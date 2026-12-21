@@ -276,3 +276,17 @@ At the end:
 - Updated `docs/LEAD_CONVERSION_IMPLEMENTATION_CONTRACT.md` with these live-schema findings.
 - Latest contract commits: `f4f470d56b74cf4e196da1ea4005bdc00aa57eae`, `10b163805ad6c5debabfdbea2c41d0f3e9595fbb`.
 - No production schema, data, Edge Function or deployment was changed.
+
+## 2026-12-21 WedMeGood capability benchmark and parity audit
+- Owner direction: WEDVIRA should reach the functional breadth of a full wedding marketplace/planning platform comparable to WedMeGood, while keeping original WEDVIRA branding, design, copy and licensed/original media. This is a capability benchmark, not a pixel clone.
+- Public WedMeGood feature review covered vendor/venue categories, profiles, photos, real weddings, editorial ideas, e-invites, shortlist, checklist, app inbox, notifications and collaboration. Revenue research indicates WedMeGood publicly describes subscriptions/advertising as its primary revenue and no general booking commission; WEDVIRA will validate both subscriptions and transparent booking commissions rather than copy the competitor's model.
+- Read-only repository tree audit: current App Router routes are home, vendors, vendor profile, enquiry, login, vendor join/onboarding, my-weddings, admin leads, admin vendor applications and AI commander. No first-class inspiration, real-wedding, reviews, shortlist or couple inbox routes were found in this branch tree.
+- Read-only live schema audit: portfolio_assets exists with is_public, asset_type, storage_path, caption and display order; its RLS read policy only exposes public assets belonging to published + verified vendors. No persistent shortlist or review table was found in the inspected public schema.
+- Read-only Storage audit: only wedding-cloud bucket exists and it is private. Object policies limit authenticated access to the owner's folder. Do not expose this bucket publicly or reuse it for public vendor portfolios.
+- Existing vendor directory cards show a monogram; vendor profile page does not render portfolio assets. This is a clear product-quality gap for marketplace trust and conversion.
+- Existing /my-weddings has project basics and six starter tasks; it is not yet a full budget, collaboration, inspiration-board and inbox experience.
+- Known workflow boundary remains: public assisted lead intake is in lead_inquiries / lead_vendor_matches; authenticated vendor quote/booking is in enquiries / enquiry_vendor_matches. Keep separate until an audited, consent-safe, idempotent conversion bridge exists.
+- Latest code changes: commit 6b8bb3f3f1decaa311a8a2a826a5dc6e9fa2550e corrected homepage category default and planning button auth error handling; CI run 50735580181 succeeded including Deno tests, TypeScript, Next build, Docker build and smoke test. Commit caae84012b31de2a3af34c5909cfdf30e895ec6a corrected the Supabase-unavailable loading state; CI run 50735944480 succeeded.
+- Render blueprint commit d6e0445e4e16898a73ddcb00485d5dc9cdafb794 was committed earlier; its run was cancelled after a newer push. Render account connection and first deploy remain pending. Vercel deployment quota previously blocked deployment. No production domain cutover.
+- No production DB writes, migrations, Storage changes, Edge Function deploys or real customer data changes were made in this audit.
+- Next exact work: design dedicated public vendor portfolio bucket + RLS + upload workflow as a reviewed, versioned change; then persistent shortlist model. Do not alter production until explicit approval and a complete migration/restore plan.
