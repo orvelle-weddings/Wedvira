@@ -28,7 +28,7 @@ This inventory separates WEDVIRA-owned business records and rules from external 
 1. The public enquiry page no longer hardcodes the live Supabase project URL. It resolves the Edge Function endpoint from NEXT_PUBLIC_SUPABASE_URL, so the project endpoint can be changed through environment configuration.
 2. The portable Docker build now installs from package-lock.json using npm ci, rather than resolving fresh package versions with npm install.
 3. CI now builds the Docker image and starts the resulting container, then checks the homepage returns HTTP 200.
-4. CI type-checks the notification worker after its Supabase JS remote import was pinned to 2.120.1.
+4. The notification worker source backup currently matches the live deployed source exactly. It still imports Supabase JS through a floating esm.sh @2 URL; do not claim reproducible dependency resolution until a pinned version passes a controlled compatibility test.
 5. The source scan of the current Next.js app routes/components found no frontend reference to the Razorpay order function or a Razorpay checkout SDK. This is a source-code inspection, not a production network trace.
 
 ## No-cost policy controls
@@ -50,3 +50,17 @@ This inventory separates WEDVIRA-owned business records and rules from external 
 7. Establish an independent Git mirror/archive and test cloning from it.
 
 **Status:** WEDVIRA has a stronger source/deployment portability path, but it is not yet provider-independent. The live Supabase database and Supabase Auth remain the largest operational dependencies.
+
+
+## Live Supabase security and performance lint (2026-12-21)
+
+A read-only live project audit was run after the CI verification:
+
+- Project status: ACTIVE_HEALTHY; PostgreSQL 17.12; region ap-south-1.
+- Security/performance/health checks completed.
+- Nine tables have RLS enabled with no table policies. A direct privilege check confirmed that neither anon nor authenticated has SELECT or INSERT on these tables. The four `ai_ops` tables checked also deny those roles; the five public operational tables grant SELECT/INSERT to service_role only. This is an intentional deny-by-default posture unless an application use case proves otherwise; do not add broad policies to silence the linter.
+- Supabase Auth reports leaked-password protection disabled. Current product login is passwordless Magic Link; if password login is introduced, enable and test this control before launch.
+- Seven unindexed foreign-key findings are in internal `ai_ops` tables. These are performance recommendations, not evidence of public data exposure. Review query patterns and add indexes only in a separately reviewed migration; no production DDL was applied during this audit.
+- The linter also reports unused indexes. Do not drop them based only on low/zero usage during an early-stage workload; re-evaluate after representative production traffic.
+
+This audit was read-only. No production schema, policies, Auth settings, data, or provider configuration were changed.
