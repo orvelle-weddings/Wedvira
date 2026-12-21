@@ -90,6 +90,11 @@ declare
   v_match_count integer := 0;
   v_converted_at timestamptz;
 begin
+  -- This SECURITY DEFINER RPC is callable only from the trusted Edge Function's service-role JWT.
+  if coalesce(auth.jwt()->>'role', '') <> 'service_role' or auth.uid() is not null then
+    raise exception 'service_role_required';
+  end if;
+
   if p_lead_id is null or p_customer_user_id is null or p_actor_user_id is null or p_idempotency_key is null then
     raise exception 'conversion_parameters_required';
   end if;
