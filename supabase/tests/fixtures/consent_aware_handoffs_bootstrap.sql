@@ -98,6 +98,7 @@ alter table public.lead_inquiries
   add column budget_max numeric,
   add column categories text[] not null default '{}'::text[],
   add column message text,
+  add column source text not null default 'website',
   add column event_types text[] not null default '{}'::text[];
 
 alter table public.vendor_profiles
