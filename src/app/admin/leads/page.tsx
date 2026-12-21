@@ -73,7 +73,9 @@ export default function AdminLeadsPage() {
       if (!data?.ok) throw new Error(data?.error || "Unable to load CRM.");
       setLeads(Array.isArray(data.leads) ? data.leads : []);
       setTeam(Array.isArray(data.team) ? data.team : []);
-      setTotalPages(Number(data.total_pages ?? 1));
+      const nextTotalPages = Math.max(1, Number(data.total_pages ?? 1));
+      setTotalPages(nextTotalPages);
+      if (page > nextTotalPages) setPage(nextTotalPages);
       setSummary({ total: Number(data.total ?? 0), new: Number(data.summary?.new ?? 0), follow_ups_due: Number(data.summary?.follow_ups_due ?? 0), received_today: Number(data.summary?.received_today ?? 0) });
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to load CRM.");
