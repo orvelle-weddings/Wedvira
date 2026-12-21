@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/vendors",
     "/enquire",
     "/vendor/join",
+    "/pricing",
     "/privacy",
     "/terms",
   ];
@@ -16,6 +17,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${siteUrl}${route}`,
     lastModified: new Date(),
     changeFrequency: route === "" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : route === "/vendors" ? 0.9 : 0.6,
+    priority: route === "" ? 1 : route === "/vendors" ? 0.9 : route === "/pricing" ? 0.8 : 0.6,
   }));
 }
