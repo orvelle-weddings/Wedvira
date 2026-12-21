@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert";
-import { hasExplicitContactConsent, normalizeLeadName } from "./contract.ts";
+import { hasExplicitContactConsent, normalizeLeadName, requiresLeadSetuSignature } from "./contract.ts";
 
 Deno.test("LeadSetu documented title field is accepted as a final name fallback", () => {
   assertEquals(normalizeLeadName({ title: "Synthetic Test Lead" }), "Synthetic Test Lead");
@@ -22,4 +22,18 @@ Deno.test("contact consent requires an explicit boolean true", () => {
   assertEquals(hasExplicitContactConsent({ wedvira_contact_consent: true }), true);
   assertEquals(hasExplicitContactConsent({ consent_to_contact: "true" }), false);
   assertEquals(hasExplicitContactConsent({}), false);
+});
+
+
+Deno.test("LeadSetu adapter may authenticate with its provider-specific WEDVIRA key", () => {
+  assertEquals(requiresLeadSetuSignature("leadsetu", null, true), false);
+});
+
+Deno.test("direct LeadSetu delivery still requires a signature when no adapter key was checked", () => {
+  assertEquals(requiresLeadSetuSignature("leadsetu", null, false), true);
+});
+
+Deno.test("a signed direct LeadSetu request does not require adapter-key authentication", () => {
+  assertEquals(requiresLeadSetuSignature("leadsetu", "sha256=verified", false), false);
+  assertEquals(requiresLeadSetuSignature("neodove", null, false), false);
 });
