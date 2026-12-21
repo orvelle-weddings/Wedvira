@@ -17,14 +17,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: TypeScript, Next.js and isolated Supabase database tests
+  database:
+    name: Isolated Supabase database tests
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Start isolated PostgreSQL test database
         run: |
           docker run --detach --name wedvira-pgtap \
@@ -82,6 +81,31 @@ jobs:
         if: always()
         run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
 
+
+  edge-functions:
+    name: Edge Function type and consent tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+
+  frontend:
+    name: TypeScript, Next.js build and route/PWA smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -186,3 +210,18 @@ jobs:
           echo "PASS 192px install icon"
           curl --fail --silent http://127.0.0.1:3000/icons/wedvira-512.png >/dev/null
           echo "PASS 512px install icon"
+
+  dependency-security:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=high
