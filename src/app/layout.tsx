@@ -3,6 +3,27 @@ import "./globals.css";
 import InstallPrompt from "@/components/InstallPrompt";
 
 const siteUrl = "https://www.wedvira.com";
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": siteUrl + "/#organization",
+      name: "WEDVIRA",
+      url: siteUrl,
+      description: "Wedding planning, vendor discovery, budgeting and booking platform.",
+      logo: siteUrl + "/icons/wedvira-512.svg",
+    },
+    {
+      "@type": "WebSite",
+      "@id": siteUrl + "/#website",
+      name: "WEDVIRA",
+      url: siteUrl,
+      publisher: { "@id": siteUrl + "/#organization" },
+      inLanguage: ["en-IN", "hi-IN"],
+    },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -14,6 +35,10 @@ export const metadata: Metadata = {
     "Plan your wedding with WEDVIRA. Explore wedding ideas, build a realistic budget, organise every detail and discover wedding professionals in one place.",
   applicationName: "WEDVIRA",
   alternates: { canonical: "/" },
+  icons: {
+    icon: [{ url: "/icons/wedvira-192.svg", type: "image/svg+xml" }],
+    apple: [{ url: "/icons/wedvira-192.svg", type: "image/svg+xml" }],
+  },
   openGraph: {
     type: "website",
     url: siteUrl,
@@ -21,7 +46,7 @@ export const metadata: Metadata = {
     title: "WEDVIRA | Your Wedding, Thoughtfully Planned",
     description:
       "From wedding budget planning to vendor discovery, bring every detail of your celebration together with WEDVIRA.",
-    locale: "en_US",
+    locale: "en_IN",
   },
   twitter: {
     card: "summary_large_image",
@@ -37,11 +62,13 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "WEDVIRA" },
 };
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#101b31",
 };
+
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
@@ -50,6 +77,10 @@ export default function RootLayout({
       <body>
         {children}
         <InstallPrompt />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
+        />
       </body>
     </html>
   );
