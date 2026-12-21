@@ -29,9 +29,11 @@ Deno.serve(async(req:Request)=>{
   const member=(members??[]).find((m:any)=>m.organizations?.organization_type==="vendor"&&m.organizations?.status==="active"&&["owner","admin","manager"].includes(m.role));
   if(!member) return reply({error:"Active vendor manager access required"},403,origin);
   const {data:profiles,error:profileErr}=await db.from("vendor_profiles").select("id,display_name")
-   .eq("organization_id",member.organization_id).limit(1);
+   .eq("organization_id",member.organization_id)
+   .eq("verification_status","verified").eq("is_published",true).limit(1);
   if(profileErr) throw profileErr;
-  const vendor=profiles?.[0]; if(!vendor) return reply({error:"Vendor profile not ready"},409,origin);
+  const vendor=profiles?.[0];
+  if(!vendor) return reply({error:"Verified and published vendor profile required"},403,origin);
   if(req.method==="GET"){
    const {data:matches,error}=await db.from("enquiry_vendor_matches")
     .select("enquiry_id,status,assigned_at,enquiries!inner(id,subject,message,status,created_at,wedding_projects!inner(title,event_date,city,venue_location,guest_count,budget_min,budget_max,currency))")
