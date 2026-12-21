@@ -3,9 +3,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { canVendorViewHandoff } from "../_shared/lead-handoff.ts";
 
 const allowedOrigins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com"]);
+const isAllowedOrigin = (origin: string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
 const reply = (body: unknown, status: number, origin: string) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type":"application/json", "Cache-Control":"no-store", "Vary":"Origin",
-    ...(origin && allowedOrigins.has(origin) ? {"Access-Control-Allow-Origin":origin} : {}),
+    ...(origin && isAllowedOrigin(origin) ? {"Access-Control-Allow-Origin":origin} : {}),
     "Access-Control-Allow-Methods":"GET, OPTIONS",
     "Access-Control-Allow-Headers":"authorization, apikey, content-type" }
 });
@@ -13,9 +14,9 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
   if (req.method === "OPTIONS") return new Response(null,{status:204,headers:{
     "Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type",
-    ...(origin && allowedOrigins.has(origin)?{"Access-Control-Allow-Origin":origin}:{})}});
+    ...(origin && isAllowedOrigin(origin)?{"Access-Control-Allow-Origin":origin}:{})}});
   if (req.method !== "GET") return reply({error:"Method not allowed"},405,origin);
-  if (origin && !allowedOrigins.has(origin)) return reply({error:"Origin not allowed"},403,origin);
+  if (origin && !isAllowedOrigin(origin)) return reply({error:"Origin not allowed"},403,origin);
   const authHeader=req.headers.get("Authorization")??"", token=authHeader.replace(/^Bearer\s+/i,"");
   if(!token||token===authHeader) return reply({error:"Sign-in required"},401,origin);
   try {
