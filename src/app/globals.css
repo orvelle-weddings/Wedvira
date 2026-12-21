@@ -89,3 +89,7 @@ footer .brand{color:#f3f6fb}
 .profile-contact a{background:#dce6f2;color:#14233a}
 :focus-visible{outline:2px solid #dce6f2;outline-offset:3px}
 @media(max-width:650px){.nav{background:#14233a}.nav a{color:#e3eaf3}.nav-login{color:#fff}.mobile-menu{color:#f3f6fb}.directory-head{background:#101b31}}
+
+/* Keep account access visible on compact screens; admin remains protected by server authorization. */
+.nav-login-quick{display:none}
+@media(max-width:650px){.nav-login-quick{display:inline-flex;align-items:center;color:#f3f6fb;font-size:10px;white-space:nowrap;margin-right:10px}.nav-cta{padding:10px 11px;gap:6px;font-size:9px;white-space:nowrap}.nav-cta svg{width:13px;height:13px}.mobile-menu{margin-left:auto;margin-right:10px}}
