@@ -107,16 +107,59 @@ jobs:
             --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key \
             -t wedvira-portable:ci .
 
-      - name: Smoke test portable Docker runtime
+      - name: Smoke test portable Docker runtime and critical routes
         run: |
           docker run --detach --name wedvira-portable-ci -p 3000:3000 wedvira-portable:ci
           trap 'docker rm -f wedvira-portable-ci >/dev/null 2>&1 || true' EXIT
+          ready=false
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
-              echo "Portable container returned HTTP 200."
-              exit 0
+              ready=true
+              break
             fi
             sleep 2
           done
-          docker logs wedvira-portable-ci
-          exit 1
+          if [ "$ready" != "true" ]; then
+            docker logs wedvira-portable-ci
+            exit 1
+          fi
+          routes=(
+            /
+            /vendors
+            /enquire
+            /login
+            /pricing
+            /privacy
+            /terms
+            /vendor/join
+            /vendor/onboarding
+            /vendor/inbox
+            /admin/leads
+            /my-weddings
+            /my-weddings/shortlist
+            /my-weddings/budget
+            /my-weddings/quotes
+            /my-weddings/bookings
+          )
+          for route in "${routes[@]}"; do
+            status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$route")
+            if [ "$status" != "200" ]; then
+              echo "Route $route returned HTTP $status (expected 200)."
+              docker logs wedvira-portable-ci
+              exit 1
+            fi
+            echo "PASS $route -> HTTP 200"
+          done
+          curl --fail --silent http://127.0.0.1:3000/manifest.webmanifest | node -e '
+            let body = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", chunk => body += chunk);
+            process.stdin.on("end", () => {
+              const manifest = JSON.parse(body);
+              if (!manifest.name || !manifest.start_url || manifest.display !== "standalone" || !Array.isArray(manifest.icons) || manifest.icons.length < 1) {
+                console.error("PWA manifest is missing required install metadata.");
+                process.exit(1);
+              }
+              console.log("PASS PWA manifest JSON and install metadata");
+            });
+          '
