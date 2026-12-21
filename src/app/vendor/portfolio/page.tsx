@@ -41,7 +41,7 @@ export default function VendorPortfolioPage() {
         .eq("user_id", auth.user.id).eq("organizations.organization_type", "vendor")
         .eq("organizations.status", "active").limit(1).maybeSingle();
       if (!alive) return;
-      if (memberError || !member) { setError("An active vendor workspace is required before uploading portfolio photos."); setLoading(false); return; }
+      if (memberError || !member || !["owner","admin","manager"].includes(member.role)) { setError("An active vendor workspace with owner, admin or manager access is required to manage portfolio photos."); setLoading(false); return; }
       const { data: profile, error: profileError } = await (db as any).from("vendor_profiles")
         .select("id").eq("organization_id", member.organization_id).maybeSingle();
       if (!alive) return;
