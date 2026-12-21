@@ -12,7 +12,7 @@ Deno.serve(async (req: Request) => {
   if(req.method!=="POST") return json({error:"Method not allowed"},405,headers);
   if(origin&&!origins.has(origin)) return json({error:"Origin not allowed"},403,headers);
   const authorization=req.headers.get("Authorization")??"";
-  const token=authorization.replace(/^Bearer\\s+/i,"");
+  const token=authorization.replace(/^Bearer\s+/i,"");
   if(!token||token===authorization) return json({error:"Sign-in required"},401,headers);
   try {
     const url=Deno.env.get("SUPABASE_URL"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -78,7 +78,7 @@ Deno.serve(async (req: Request) => {
         job.event_type==="follow_up_due"?"Follow-up: "+(payload.follow_up_at??job.scheduled_for??"Due now"):"",
         "Lead ID: "+job.lead_id
       ].filter(Boolean);
-      const message=lines.join("\\n");
+      const message=lines.join("\n");
       const errors:string[]=[];
       const newlyDelivered:string[]=[];
       let attempted=0;
