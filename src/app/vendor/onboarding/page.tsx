@@ -60,16 +60,17 @@ export default function VendorOnboarding() {
       <h1>Let’s put your work<br/><em>in the spotlight.</em></h1>
       <p>{email ? "Registering with "+email : "Create your professional vendor application."}</p>
       {error&&<div role="alert" style={{padding:12,margin:"16px 0",border:"1px solid #a66",borderRadius:10}}>{error}</div>}
-      {loading?<div className="workspace-card">Loading your application…</div>:status?(
+      {loading?<div className="workspace-card">Loading your application…</div>:status && status !== "rejected" ?(
         <div className="workspace-card" style={{textAlign:"left"}}>
           <CheckCircle2 size={28}/>
-          <h2>Application received</h2>
+          <h2>{status === "approved" ? "Application approved" : "Application received"}</h2>
           <p>Your vendor application is currently <strong>{status.replace("_"," ")}</strong>. The WEDVIRA team will review the details before your public profile is activated.</p>
-          <p style={{fontSize:13,opacity:.8}}>If your application details need correction, contact the WEDVIRA team. You cannot submit a duplicate application while this one is active.</p>
+          <p style={{fontSize:13,opacity:.8}}>You cannot submit another application while this one is pending, under review or approved.</p>
           {status === "approved" ? <div style={{display:"flex",gap:16,flexWrap:"wrap",marginTop:12}}><a href="/vendor/portfolio">Manage portfolio photos →</a><a href="/vendor/inbox">Open enquiry inbox →</a><a href="/vendor/bookings">Manage bookings →</a></div> : null}
         </div>
       ):(
         <form onSubmit={submit} className="workspace-card" style={{display:"grid",gap:14,textAlign:"left"}}>
+          {status === "rejected" ? <p role="status">Your previous application was not approved. You can correct your details and submit a new application for review.</p> : null}
           <label>Business / brand name<input required maxLength={120} value={business} onChange={e=>setBusiness(e.target.value)} placeholder="Your business name"/></label>
           <label>Main service category<select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
           <label>City<input maxLength={100} value={city} onChange={e=>setCity(e.target.value)} placeholder="e.g. Mumbai"/></label>
