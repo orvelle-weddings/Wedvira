@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Inbox, Send, RefreshCw } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
-type Enquiry = { enquiry_id:string; status:string; assigned_at:string; enquiries:{id:string;subject:string;message:string;status:string;created_at:string;wedding_projects:{title:string;event_date:string|null;city:string|null;guest_count:number|null;budget_min:number|null;budget_max:number|null;currency:string}} };
+type Enquiry = { enquiry_id:string; status:string; assigned_at:string; enquiries:{id:string;subject:string;message:string;categories:string[];status:string;created_at:string;wedding_projects:{title:string;event_date:string|null;city:string|null;guest_count:number|null;budget_min:number|null;budget_max:number|null;currency:string}} };
 type Quote = { id:string; enquiry_id:string; version:number; amount:number; currency:string; status:string; valid_until:string|null; created_at:string };
 type SharedLead = { id:string; full_name:string; phone:string; email:string|null; city:string|null; event_date:string|null; guest_count:number|null; budget_min:number|null; budget_max:number|null; currency_code:string; categories:string[]; message:string|null; created_at:string };
 export default function VendorInboxPage(){
@@ -63,7 +63,7 @@ export default function VendorInboxPage(){
   </section>}
   {loading?<div className="workspace-card">Loading enquiries…</div>:rows.length===0?<div className="workspace-card"><Inbox size={28}/><h2>No assigned enquiries yet</h2><p>When a couple sends an enquiry that matches your published vendor profile, it will appear here.</p></div>:<div style={{display:"grid",gap:16}}>
    {rows.map(row=>{const e=row.enquiries,p=e.wedding_projects,q=quotes.filter(x=>x.enquiry_id===row.enquiry_id);return <article key={row.enquiry_id} className="workspace-card" style={{textAlign:"left",display:"grid",gap:12}}>
-    <div><div className="eyebrow">{p.city||"Wedding enquiry"} · {new Date(e.created_at).toLocaleDateString("en-IN")}</div><h2 style={{margin:"6px 0"}}>{e.subject||p.title}</h2><p style={{whiteSpace:"pre-wrap"}}>{e.message}</p></div>
+    <div><div className="eyebrow">{p.city||"Wedding enquiry"} · {new Date(e.created_at).toLocaleDateString("en-IN")}</div><h2 style={{margin:"6px 0"}}>{e.subject||p.title}</h2><p style={{whiteSpace:"pre-wrap"}}>{e.message}</p>{e.categories?.length>0&&<p style={{fontSize:13,margin:0}}>Services: {e.categories.join(", ")}</p>}</div>
     <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:13,opacity:.85}}>{p.event_date&&<span>Event: {p.event_date}</span>}{p.guest_count&&<span>Guests: {p.guest_count}</span>}{p.budget_min!==null&&<span>Budget: {money(Number(p.budget_min))}</span>}</div>
     {q.map(x=><div key={x.id} style={{padding:10,border:"1px solid var(--line,#aaa)",borderRadius:10,fontSize:13}}>Quote v{x.version}: <strong>{money(Number(x.amount))}</strong> · {x.status.replace("_"," ")}</div>)}
     <div style={{borderTop:"1px solid var(--line,#888)",paddingTop:12,display:"grid",gap:10}}>
