@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { hasExplicitContactConsent, normalizeLeadName } from "./contract.ts";
+import { hasExplicitContactConsent, normalizeLeadName, requiresLeadSetuSignature } from "./contract.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -40,6 +40,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     let integration: { id: string; organization_id: string; provider: string; display_name: string; status: string } | null = null;
+    let authenticatedByIntegrationKey = false;
     const signatureHeader = req.headers.get("x-leadsetu-signature");
 
     if (signatureHeader) {
@@ -60,11 +61,12 @@ Deno.serve(async (req: Request) => {
         .eq("token_hash", await sha256(token)).maybeSingle();
       if (error) throw error;
       integration = data;
+      authenticatedByIntegrationKey = Boolean(data);
     }
 
     if (!integration || integration.status !== "active") return json({ error: "Unauthorized" }, 401);
-    if (integration.provider === "leadsetu" && !signatureHeader) {
-      return json({ error: "LeadSetu HMAC signature is required" }, 401);
+    if (requiresLeadSetuSignature(integration.provider, signatureHeader, authenticatedByIntegrationKey)) {
+      return json({ error: "LeadSetu HMAC signature or a valid WEDVIRA adapter key is required" }, 401);
     }
 
     let body: Record<string, any>;
