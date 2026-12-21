@@ -153,6 +153,23 @@ export default function AdminLeadsPage() {
     }
   }
 
+  async function runLeadMatching(leadId: string) {
+    const db = getSupabase();
+    if (!db) return;
+    setHandoffLoading(leadId);
+    setNotice("");
+    try {
+      const { data, error } = await db.functions.invoke("match-wedding-lead", { body: { lead_id: leadId } });
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || "Vendor matching failed.");
+      await loadHandoffOptions(leadId);
+      setNotice(data?.requires_consent ? "Vendor matching blocked: customer sharing consent is required." : "Vendor matching refreshed.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Vendor matching failed.");
+    } finally {
+      setHandoffLoading(null);
+    }
+  }
+
   async function assignVendor(leadId: string, vendorId: string) {
     const db = getSupabase();
     if (!db) return;
@@ -242,7 +259,7 @@ export default function AdminLeadsPage() {
                 <button type="button" disabled={!eligible || lead.consent_to_share !== true || active || handoffLoading === lead.id} onClick={() => void assignVendor(lead.id, match.vendor_id)} style={{ border: "1px solid #18243a", borderRadius: 8, background: active ? "#eaf4ed" : "#18243a", color: active ? "#24633b" : "white", padding: "8px 11px", cursor: "pointer" }}>{active ? "Shared" : "Share enquiry"}</button>
               </div>;
             })}
-            {handoffData[lead.id] && handoffData[lead.id].matches.length === 0 && <p style={{ fontSize: 12, color: "#657187" }}>No vendor matches are available yet. Run matching first.</p>}
+            {handoffData[lead.id] && handoffData[lead.id].matches.length === 0 && <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}><p style={{ fontSize: 12, color: "#657187", margin: 0 }}>No vendor matches are available yet.</p><button type="button" disabled={lead.consent_to_share !== true || handoffLoading === lead.id} onClick={() => void runLeadMatching(lead.id)} style={{ border: "1px solid #cbd5e1", borderRadius: 8, background: "white", padding: "7px 10px", cursor: "pointer" }}>{handoffLoading === lead.id ? "Matching…" : "Run vendor matching"}</button></div>}
           </section>
           {lead.categories?.length > 0 && <p style={{ fontSize: 13, margin: "12px 0 0" }}><b>Services:</b> {lead.categories.map(weddingCategoryLabel).join(", ")}</p>}
           {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
