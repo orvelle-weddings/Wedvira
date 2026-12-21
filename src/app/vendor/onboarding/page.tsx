@@ -39,12 +39,18 @@ export default function VendorOnboarding() {
   async function submit(e:FormEvent){
     e.preventDefault();if(!db)return;
     setSaving(true);setError("");
-    const {data,error:authError}=await db.auth.getUser();
-    if(authError||!data.user){setError("Please sign in again and retry.");setSaving(false);return;}
-    const application={business_name:business.trim(),category,city:city.trim()||null,phone:phone.trim()||null,portfolio_url:portfolio.trim()||null};
-    const {data:result,error:e1}=await db.functions.invoke("vendor-apply",{body:application});
-    if(e1||result?.error||!result?.ok){setError(e1?.message||result?.error||"Could not submit your application.");setSaving(false);return;}
-    setStatus(result.application?.application_status||"pending");setSaving(false);
+    try {
+      const {data,error:authError}=await db.auth.getUser();
+      if(authError||!data.user)throw new Error("Please sign in again and retry.");
+      const application={business_name:business.trim(),category,city:city.trim()||null,phone:phone.trim()||null,portfolio_url:portfolio.trim()||null};
+      const {data:result,error:e1}=await db.functions.invoke("vendor-apply",{body:application});
+      if(e1||result?.error||!result?.ok)throw new Error(e1?.message||result?.error||"Could not submit your application.");
+      setStatus(result.application?.application_status||"pending");
+    } catch(error) {
+      setError(error instanceof Error?error.message:"Could not submit your application.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return <main className="workspace">
