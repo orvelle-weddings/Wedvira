@@ -128,10 +128,12 @@ Deno.serve(async (req: Request) => {
     const { count: todayCount, error: todayError } = await admin.from("lead_inquiries").select("id", { count: "exact", head: true })
       .eq("organization_id", org.id).gte("created_at", startToday.toISOString());
     if (todayError) throw todayError;
-    const total = count ?? 0;
+    const { count: overallCount, error: overallError } = await admin.from("lead_inquiries").select("id", { count: "exact", head: true }).eq("organization_id", org.id);
+    if (overallError) throw overallError;
+    const filteredTotal = count ?? 0;
     return new Response(JSON.stringify({
-      ok: true, organization: org, total,
-      page, page_size: limit, total_pages: Math.max(1, Math.ceil(total / limit)),
+      ok: true, organization: org, total: overallCount ?? 0, filtered_total: filteredTotal,
+      page, page_size: limit, total_pages: Math.max(1, Math.ceil(filteredTotal / limit)),
       summary: { new: newCount ?? 0, follow_ups_due: dueCount ?? 0, received_today: todayCount ?? 0 },
       team, leads: leads ?? []
     }), { status: 200, headers });
