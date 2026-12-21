@@ -290,3 +290,22 @@ $$;
 
 revoke all on function private.convert_consented_lead(uuid, uuid, uuid, uuid) from public, anon, authenticated;
 grant execute on function private.convert_consented_lead(uuid, uuid, uuid, uuid) to service_role;
+
+-- PostgREST exposes public by default. This narrowly-granted invoker wrapper lets
+-- the Edge Function call the private transaction without exposing the private schema.
+create or replace function public.convert_consented_lead(
+  p_lead_id uuid,
+  p_customer_user_id uuid,
+  p_actor_user_id uuid,
+  p_idempotency_key uuid
+)
+returns jsonb
+language sql
+security invoker
+set search_path = ''
+as $
+  select private.convert_consented_lead($1, $2, $3, $4);
+$;
+
+revoke all on function public.convert_consented_lead(uuid, uuid, uuid, uuid) from public, anon, authenticated;
+grant execute on function public.convert_consented_lead(uuid, uuid, uuid, uuid) to service_role;
