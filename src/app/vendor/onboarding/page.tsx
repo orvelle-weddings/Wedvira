@@ -4,6 +4,12 @@ import { ArrowLeft, CheckCircle2, Store } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
 const categories = ["Photography","Videography","Venue","Wedding Planning","Decor & Flowers","Catering","Makeup & Hair","Bridal Wear","Groom Wear","Mehendi","Music & Entertainment","Invitations","Jewellery","Other"];
+const categoryValues: Record<string,string> = {
+  "Photography":"photography","Videography":"videography","Venue":"venue","Wedding Planning":"planner",
+  "Decor & Flowers":"decor","Catering":"catering","Makeup & Hair":"makeup","Bridal Wear":"other",
+  "Groom Wear":"other","Mehendi":"mehendi","Music & Entertainment":"music","Invitations":"other",
+  "Jewellery":"jewellery","Other":"other"
+};
 type ExistingApplication = { business_name: string | null; category: string | null; city: string | null; phone: string | null; portfolio_url: string | null; application_status: string | null };
 
 export default function VendorOnboarding() {
@@ -41,10 +47,10 @@ export default function VendorOnboarding() {
     setSaving(true);setError("");
     const {data,error:authError}=await db.auth.getUser();
     if(authError||!data.user){setError("Please sign in again and retry.");setSaving(false);return;}
-    const application={user_id:data.user.id,business_name:business.trim(),category,city:city.trim()||null,phone:phone.trim()||null,portfolio_url:portfolio.trim()||null};
-    const {error:e1}=await db.from("vendor_applications").insert(application as never);
-    if(e1){setError(e1.message);setSaving(false);return;}
-    setStatus("pending");setSaving(false);
+    const application={business_name:business.trim(),category:categoryValues[category]||"other",city:city.trim()||null,phone:phone.trim()||null,portfolio_url:portfolio.trim()||null};
+    const {data:result,error:e1}=await db.functions.invoke("vendor-apply",{body:application});
+    if(e1||result?.error||!result?.ok){setError(e1?.message||result?.error||"Could not submit your application.");setSaving(false);return;}
+    setStatus(result.application?.application_status||"pending");setSaving(false);
   }
 
   return <main className="workspace">
