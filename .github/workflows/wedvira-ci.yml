@@ -88,7 +88,7 @@ jobs:
             exit 1
           fi
 
-      - name: Run 38 assisted lead conversion database assertions
+      - name: Run 46 assisted lead conversion database assertions
         run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/20261221182000_assisted_lead_conversion_test.sql)
@@ -98,8 +98,8 @@ jobs:
             exit 1
           fi
           passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
-          if [ "$passed" -ne 38 ] || ! printf '%s\\n' "$output" | grep -q '^1..38$'; then
-            echo "Expected 38 assisted lead conversion assertions; observed $passed."
+          if [ "$passed" -ne 46 ] || ! printf '%s\\n' "$output" | grep -q '^1..46$'; then
+            echo "Expected 46 assisted lead conversion assertions; observed $passed."
             exit 1
           fi
 
