@@ -3,7 +3,7 @@
 WEDVIRA is a mobile-first wedding discovery and planning platform for couples and wedding professionals.
 
 ## Stack
-- Next.js 15 App Router + React 19 + TypeScript
+- Next.js 15.5.31 (Maintenance LTS security patch) + React 19 + TypeScript
 - Supabase Auth and Postgres (RLS)
 - Progressive Web App foundation for installable mobile web
 - Vercel deployment
@@ -18,6 +18,11 @@ WEDVIRA is a mobile-first wedding discovery and planning platform for couples an
 - Couple account, wedding workspace and planning tools
 - Vendor onboarding and vendor dashboard
 - Admin and sales operations
-- Subscriptions, booking and payment workflows
+- Booking workflows and free launch access
 
-Never expose Supabase service-role keys or payment secrets in browser code. Apply and verify RLS policies before enabling private user data flows.
+## Launch safety
+- Paid checkout is not offered on the launch pricing page.
+- Metered AI requests remain disabled unless the owner explicitly enables them.
+- Keep Supabase service-role keys and payment secrets out of browser code.
+- Apply and verify RLS policies before enabling private user data flows.
+- Run the WEDVIRA CI workflow and preview smoke tests before requesting production release approval.
