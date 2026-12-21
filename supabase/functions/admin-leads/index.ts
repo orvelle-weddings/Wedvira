@@ -61,7 +61,7 @@ Deno.serve(async (req: Request) => {
           const { data: target, error } = await admin.from("organization_members").select("user_id,role")
             .eq("organization_id", org.id).eq("user_id", assignee).maybeSingle();
           if (error) throw error;
-          if (!target || target.role === "viewer") return new Response(JSON.stringify({ error: "Assignee must be an active WEDVIRA team member" }), { status: 400, headers });
+          if (!target || !["owner", "admin", "manager", "member"].includes(target.role)) return new Response(JSON.stringify({ error: "Assignee must be an active WEDVIRA team member" }), { status: 400, headers });
           patch.assigned_to = assignee;
         }
       }
@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
     const requestedPage = Number(params.get("page") ?? "1");
     const page = Number.isInteger(requestedPage) ? Math.max(requestedPage, 1) : 1;
     const status = params.get("status");
-    const rawSearch = (params.get("search") ?? "").trim().replace(/[%,()"]/g, "").slice(0, 100);
+    const rawSearch = (params.get("search") ?? "").trim().replace(/[^a-zA-Z0-9 @+_-]/g, "").slice(0, 100);
     const offset = (page - 1) * limit;
 
     let query = admin.from("lead_inquiries")
