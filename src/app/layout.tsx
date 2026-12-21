@@ -12,7 +12,7 @@ const structuredData = {
       name: "WEDVIRA",
       url: siteUrl,
       description: "Wedding planning, vendor discovery, budgeting and booking platform.",
-      logo: siteUrl + "/icons/wedvira-512.svg",
+      logo: siteUrl + "/icons/wedvira-512.png",
     },
     {
       "@type": "WebSite",
@@ -35,8 +35,8 @@ export const metadata: Metadata = {
     "Plan your wedding with WEDVIRA. Explore wedding ideas, build a realistic budget, organise every detail and discover wedding professionals in one place.",
   applicationName: "WEDVIRA",
   icons: {
-    icon: [{ url: "/icons/wedvira-192.svg", type: "image/svg+xml" }],
-    apple: [{ url: "/icons/wedvira-192.svg", type: "image/svg+xml" }],
+    icon: [{ url: "/icons/wedvira-192.png", type: "image/png" }],
+    apple: [{ url: "/icons/wedvira-192.png", type: "image/png" }],
   },
   openGraph: {
     type: "website",
