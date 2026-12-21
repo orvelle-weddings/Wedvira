@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
-// The admin landing route delegates to the existing protected CRM page.
-// Authorization remains enforced by the admin-leads Edge Function.
+// The command center reads live metrics through the admin-authorized
+// admin-dashboard Edge Function. Existing operational screens remain intact.
 export default function AdminPage() {
-  redirect("/admin/leads");
+  redirect("/admin/control");
 }
