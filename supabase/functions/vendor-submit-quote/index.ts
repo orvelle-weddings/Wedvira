@@ -37,7 +37,11 @@ Deno.serve(async(req:Request)=>{
     .select("enquiry_id,status,assigned_at,enquiries!inner(id,subject,message,status,created_at,wedding_projects!inner(title,event_date,city,venue_location,guest_count,budget_min,budget_max,currency))")
     .eq("vendor_id",vendor.id).order("assigned_at",{ascending:false}).limit(100);
    if(error) throw error;
-   const rows=(matches??[]).filter((m:any)=>!["converted","closed"].includes(m.enquiries?.status));
+   const enquiryRecord=(value:any)=>Array.isArray(value)?value[0]:value;
+   const rows=(matches??[]).filter((m:any)=>{
+    const enquiry=enquiryRecord(m.enquiries);
+    return !!enquiry&&!["converted","closed"].includes(enquiry.status);
+   });
    const ids=rows.map((m:any)=>m.enquiry_id);
    let quotes:any[]=[];
    if(ids.length){const {data,error:qerr}=await db.from("quotes").select("id,enquiry_id,version,amount,currency,status,valid_until,created_at").eq("vendor_id",vendor.id).in("enquiry_id",ids).order("created_at",{ascending:false});if(qerr)throw qerr;quotes= data??[];}
@@ -60,7 +64,8 @@ Deno.serve(async(req:Request)=>{
   const {data:match,error:matchErr}=await db.from("enquiry_vendor_matches").select("enquiry_id,enquiries!inner(id,status)")
    .eq("enquiry_id",enquiryId).eq("vendor_id",vendor.id).maybeSingle();
   if(matchErr)throw matchErr;
-  if(!match||["converted","closed"].includes(match.enquiries?.status))return reply({error:"This enquiry is not assigned or is closed"},403,origin);
+  const matchedEnquiry=Array.isArray(match?.enquiries)?match.enquiries[0]:match?.enquiries;
+  if(!match||!matchedEnquiry||["converted","closed"].includes(matchedEnquiry.status))return reply({error:"This enquiry is not assigned or is closed"},403,origin);
   const {data:prior,error:priorErr}=await db.from("quotes").select("version,status").eq("enquiry_id",enquiryId).eq("vendor_id",vendor.id).order("version",{ascending:false}).limit(1);
   if(priorErr)throw priorErr;
   if(prior?.[0]?.status==="accepted")return reply({error:"This enquiry already has an accepted quote"},409,origin);
