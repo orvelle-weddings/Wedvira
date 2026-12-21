@@ -1,6 +1,6 @@
 -- Assisted lead conversion contract tests. Run only in the isolated CI database.
 begin;
-select plan(37);
+select plan(38);
 
 select has_schema('private', 'private schema exists for privileged conversion logic');
 select has_table('public', 'lead_conversions', 'durable conversion audit table exists');
@@ -67,6 +67,12 @@ values
   ('40000000-0000-4000-8000-000000000008','20000000-0000-4000-8000-000000000001','Customer','customer@example.com','qualified',true,true,'INR','2027-11-20','Mumbai',250,500000,800000,array[]::text[],'Requirements','{wedding}');
 
 set local role service_role;
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"10000000-0000-4000-8000-000000000005"}',true);
+select throws_ok(
+  $select public.convert_consented_lead('40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001')$,
+  'P0001','service_role_required','RPC rejects a non-service-role JWT even when called from a privileged SQL role'
+);
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
 
 select is(
   (public.convert_consented_lead('40000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001')->>'vendor_match_count'),
