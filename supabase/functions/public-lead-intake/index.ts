@@ -81,8 +81,8 @@ Deno.serve(async(req:Request)=>{
    const requested=categories,wantedCity=norm(city),currency=norm(currency_code||"INR");
    const ranked=(vendors??[]).map((v:any)=>{
     const services=(v.vendor_services??[]).filter((s:any)=>s.is_active);
-    const vendorCats=[v.primary_category,...(v.categories??[]),...services.map((s:any)=>s.category)].map(norm).filter(Boolean);
-    const hits=requested.filter((c:string)=>vendorCats.some((vc:string)=>vc===c||vc.includes(c)||c.includes(vc)));
+    const vendorCats=normalizeWeddingCategories([v.primary_category,...(v.categories??[]),...services.map((s:any)=>s.category)]);
+    const hits=requested.filter((category:string)=>vendorCats.includes(category));
     const categoryScore=requested.length?Math.round(hits.length/requested.length*35):0;
     const orgData=Array.isArray(v.organizations)?v.organizations[0]:v.organizations;
     const areas=(orgData?.service_areas??[]).map(norm),vendorCity=norm(orgData?.service_city);
