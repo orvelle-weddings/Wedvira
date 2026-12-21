@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: ["/", "/vendors", "/enquire", "/vendor/join"],
-        disallow: ["/api/", "/login", "/my-weddings", "/admin", "/vendor/dashboard"],
+        disallow: ["/api/", "/login", "/my-weddings", "/admin", "/ai-commander", "/vendor/onboarding", "/vendor/inbox", "/vendor/bookings", "/vendor/portfolio"],
       },
       {
         userAgent: "GPTBot",
