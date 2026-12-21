@@ -65,7 +65,7 @@ export default function VendorOnboarding() {
           <CheckCircle2 size={28}/>
           <h2>Application received</h2>
           <p>Your vendor application is currently <strong>{status.replace("_"," ")}</strong>. The WEDVIRA team will review the details before your public profile is activated.</p>
-          <button onClick={()=>setStatus("")}>Review / submit another application</button>
+          <p style={{fontSize:13,opacity:.8}}>If your application details need correction, contact the WEDVIRA team. You cannot submit a duplicate application while this one is active.</p>
         </div>
       ):(
         <form onSubmit={submit} className="workspace-card" style={{display:"grid",gap:14,textAlign:"left"}}>
