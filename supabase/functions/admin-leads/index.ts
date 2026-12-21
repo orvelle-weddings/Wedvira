@@ -19,7 +19,7 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowedOrigins.has(origin)) return new Response(JSON.stringify({ error: "Origin not allowed" }), { status: 403, headers });
 
   const authorization = req.headers.get("Authorization") ?? "";
-  const token = authorization.replace(/^Bearer\s+/i, "");
+  const token = authorization.replace(/^Bearer\\s+/i, "");
   if (!token || token === authorization) return new Response(JSON.stringify({ error: "Sign-in required" }), { status: 401, headers });
 
   try {
@@ -89,15 +89,35 @@ Deno.serve(async (req: Request) => {
     }
 
     const params = new URL(req.url).searchParams;
-    const requestedLimit = Number(params.get("limit") ?? "50");
-    const limit = Number.isInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 50;
+    const requestedLimit = Number(params.get("limit") ?? "25");
+    const limit = Number.isInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 50) : 25;
+    const requestedPage = Number(params.get("page") ?? "1");
+    const page = Number.isInteger(requestedPage) ? Math.max(requestedPage, 1) : 1;
     const status = params.get("status");
+    const rawSearch = (params.get("search") ?? "").trim().replace(/[%,()"]/g, "").slice(0, 100);
+    const offset = (page - 1) * limit;
+
     let query = admin.from("lead_inquiries")
       .select("id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,categories,message,source,status,assigned_to,follow_up_at,internal_notes,consent_to_contact,consent_to_share,created_at,updated_at", { count: "exact" })
-      .eq("organization_id", org.id).order("created_at", { ascending: false }).limit(limit);
+      .eq("organization_id", org.id).order("created_at", { ascending: false }).range(offset, offset + limit - 1);
     if (status && statuses.includes(status)) query = query.eq("status", status);
+    if (rawSearch) {
+      const pattern = "%" + rawSearch + "%";
+      query = query.or("full_name.ilike." + pattern + ",phone.ilike." + pattern + ",email.ilike." + pattern + ",city.ilike." + pattern);
+    }
     const { data: leads, error: leadsError, count } = await query;
     if (leadsError) throw leadsError;
+
+    const { data: members, error: membersError } = await admin.from("organization_members")
+      .select("user_id,role").eq("organization_id", org.id).in("role", ["owner", "admin", "manager", "member"]);
+    if (membersError) throw membersError;
+    const team = await Promise.all((members ?? []).map(async (member) => {
+      const { data } = await admin.auth.admin.getUserById(member.user_id);
+      const metadata = data?.user?.user_metadata ?? {};
+      const label = String(metadata.full_name ?? metadata.name ?? data?.user?.email?.split("@")[0] ?? "Team member");
+      return { id: member.user_id, label, role: member.role };
+    }));
+
     const { count: newCount, error: newError } = await admin.from("lead_inquiries").select("id", { count: "exact", head: true }).eq("organization_id", org.id).eq("status", "new");
     if (newError) throw newError;
     const now = new Date().toISOString();
@@ -108,7 +128,13 @@ Deno.serve(async (req: Request) => {
     const { count: todayCount, error: todayError } = await admin.from("lead_inquiries").select("id", { count: "exact", head: true })
       .eq("organization_id", org.id).gte("created_at", startToday.toISOString());
     if (todayError) throw todayError;
-    return new Response(JSON.stringify({ ok: true, organization: org, total: count ?? 0, summary: { new: newCount ?? 0, follow_ups_due: dueCount ?? 0, received_today: todayCount ?? 0 }, leads: leads ?? [] }), { status: 200, headers });
+    const total = count ?? 0;
+    return new Response(JSON.stringify({
+      ok: true, organization: org, total,
+      page, page_size: limit, total_pages: Math.max(1, Math.ceil(total / limit)),
+      summary: { new: newCount ?? 0, follow_ups_due: dueCount ?? 0, received_today: todayCount ?? 0 },
+      team, leads: leads ?? []
+    }), { status: 200, headers });
   } catch (error) {
     console.error("admin-leads failed", error);
     return new Response(JSON.stringify({ error: "Unable to process enquiries right now" }), { status: 500, headers });
