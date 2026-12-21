@@ -30,6 +30,13 @@ type TeamMember = { id: string; label: string; role: string };
 
 const money = (value: number | null) => value == null ? "Not provided" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(value);
 const date = (value: string | null) => value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Not set";
+const dateTimeLocal = (value: string | null) => {
+  if (!value) return "";
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+  const local = new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+};
 
 export default function AdminLeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -49,27 +56,30 @@ export default function AdminLeadsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     setNotice("");
-    const db = getSupabase();
-    if (!db) { setNotice("WEDVIRA connection is unavailable. Check configuration."); setLoading(false); return; }
-    const { data: { user }, error: authError } = await db.auth.getUser();
-    if (authError || !user) { window.location.href = "/login?next=/admin/leads"; return; }
-    const endpoint = "admin-leads?page=" + page + "&limit=25&status=" + encodeURIComponent(status === "all" ? "" : status) + "&search=" + encodeURIComponent(search);
-    const { data, error } = await db.functions.invoke(endpoint, { method: "GET" });
-    if (error) {
-      setNotice(error.message || "Unable to load CRM. Your account may not have admin access.");
+    try {
+      const db = getSupabase();
+      if (!db) {
+        setNotice("WEDVIRA connection is unavailable. Check configuration.");
+        return;
+      }
+      const { data: { user }, error: authError } = await db.auth.getUser();
+      if (authError || !user) {
+        window.location.href = "/login?next=/admin/leads";
+        return;
+      }
+      const endpoint = "admin-leads?page=" + page + "&limit=25&status=" + encodeURIComponent(status === "all" ? "" : status) + "&search=" + encodeURIComponent(search);
+      const { data, error } = await db.functions.invoke(endpoint, { method: "GET" });
+      if (error) throw new Error(error.message || "Unable to load CRM. Your account may not have admin access.");
+      if (!data?.ok) throw new Error(data?.error || "Unable to load CRM.");
+      setLeads(Array.isArray(data.leads) ? data.leads : []);
+      setTeam(Array.isArray(data.team) ? data.team : []);
+      setTotalPages(Number(data.total_pages ?? 1));
+      setSummary({ total: Number(data.total ?? 0), new: Number(data.summary?.new ?? 0), follow_ups_due: Number(data.summary?.follow_ups_due ?? 0), received_today: Number(data.summary?.received_today ?? 0) });
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to load CRM.");
+    } finally {
       setLoading(false);
-      return;
     }
-    if (!data?.ok) {
-      setNotice(data?.error || "Unable to load CRM.");
-      setLoading(false);
-      return;
-    }
-    setLeads(Array.isArray(data.leads) ? data.leads : []);
-    setTeam(Array.isArray(data.team) ? data.team : []);
-    setTotalPages(Number(data.total_pages ?? 1));
-    setSummary({ total: Number(data.total ?? 0), new: Number(data.summary?.new ?? 0), follow_ups_due: Number(data.summary?.follow_ups_due ?? 0), received_today: Number(data.summary?.received_today ?? 0) });
-    setLoading(false);
   }, [page, status, search]);
 
   useEffect(() => { void load(); }, [load]);
@@ -99,19 +109,25 @@ export default function AdminLeadsPage() {
 
   async function updateLead(id: string, patch: Record<string, unknown>) {
     const db = getSupabase();
-    if (!db) return;
+    if (!db) {
+      setNotice("WEDVIRA connection is unavailable. Check configuration.");
+      return;
+    }
     setSaving(id);
     setNotice("");
-    const { data, error } = await db.functions.invoke("admin-leads", {
-      method: "PATCH",
-      body: { lead_id: id, ...patch },
-    });
-    if (error || data?.error) {
-      setNotice(error?.message || data.error || "Could not save this enquiry.");
-    } else {
+    try {
+      const { data, error } = await db.functions.invoke("admin-leads", {
+        method: "PATCH",
+        body: { lead_id: id, ...patch },
+      });
+      if (error) throw new Error(error.message || "Could not save this enquiry.");
+      if (data?.error) throw new Error(data.error);
       await load();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not save this enquiry.");
+    } finally {
+      setSaving(null);
     }
-    setSaving(null);
   }
 
   const visible = leads;
@@ -175,7 +191,7 @@ export default function AdminLeadsPage() {
           {lead.message && <p style={{ fontSize: 13, color: "#56637a", lineHeight: 1.55, margin: "10px 0 0" }}>{lead.message}</p>}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(190px,1fr))", gap: 12, marginTop: 14 }}>
             <label style={{ display: "grid", gap: 5, fontSize: 12, color: "#657187" }}>FOLLOW-UP
-              <input type="datetime-local" aria-label={"Follow-up for " + lead.full_name} defaultValue={lead.follow_up_at ? new Date(lead.follow_up_at).toISOString().slice(0,16) : ""} disabled={saving === lead.id} onBlur={e => { const next = e.target.value ? new Date(e.target.value).toISOString() : null; if (next !== lead.follow_up_at) void updateLead(lead.id, { follow_up_at: next }); }} style={{ border: "1px solid #dce1e8", borderRadius: 8, padding: "8px" }}/>
+              <input type="datetime-local" aria-label={"Follow-up for " + lead.full_name} defaultValue={dateTimeLocal(lead.follow_up_at)} disabled={saving === lead.id} onBlur={e => { const next = e.target.value ? new Date(e.target.value).toISOString() : null; if (next !== lead.follow_up_at) void updateLead(lead.id, { follow_up_at: next }); }} style={{ border: "1px solid #dce1e8", borderRadius: 8, padding: "8px" }}/>
             </label>
             <label style={{ display: "grid", gap: 5, fontSize: 12, color: "#657187" }}>INTERNAL NOTES
               <textarea aria-label={"Internal notes for " + lead.full_name} defaultValue={lead.internal_notes ?? ""} maxLength={5000} disabled={saving === lead.id} onBlur={e => { if (e.target.value !== (lead.internal_notes ?? "")) void updateLead(lead.id, { internal_notes: e.target.value || null }); }} placeholder="Private team notes…" rows={2} style={{ border: "1px solid #dce1e8", borderRadius: 8, padding: "8px", resize: "vertical" }}/>
