@@ -22,7 +22,7 @@ Deno.serve(async(req:Request)=>{
   if(req.method==="OPTIONS") return new Response(null,{status:204,headers:headers(origin)});
   if(!["GET","POST"].includes(req.method)) return reply({error:"Method not allowed"},405,origin);
   if(origin && !allowed.has(origin) && !preview.test(origin)) return reply({error:"Origin not allowed"},403,origin);
-  const authorization=req.headers.get("Authorization")??"",token=authorization.replace(/^Bearer\\s+/i,"");
+  const authorization=req.headers.get("Authorization")??"",token=authorization.replace(/^Bearer\s+/i,"");
   if(!token||token===authorization) return reply({error:"Sign in required"},401,origin);
   try {
     const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
