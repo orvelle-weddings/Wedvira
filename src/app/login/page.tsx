@@ -59,6 +59,7 @@ export default function LoginPage() {
         </form>
         {notice && <p className="auth-notice" role="alert">{notice}</p>}
         <div className="secure-note"><ShieldCheck size={16} /> Secure email and password login</div>
+        <p style={{ textAlign: "center", marginTop: 16 }}>New to WEDVIRA? <a href="/signup" style={{ color: "#8a7655", textDecoration: "underline" }}>Create an account</a></p>
         <small className="auth-terms">By continuing, you agree to our <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</small>
       </section>
     </main>
