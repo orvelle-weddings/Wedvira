@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: wedvira
+    runtime: docker
+    plan: starter
+    region: singapore
+    branch: build/wedvira-platform-foundation
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
