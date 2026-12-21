@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
     const requestedPage = Number(params.get("page") ?? "1");
     const page = Number.isInteger(requestedPage) ? Math.max(requestedPage, 1) : 1;
     const status = params.get("status");
-    const rawSearch = (params.get("search") ?? "").trim().replace(/[^\\p{L}\\p{N} .@+_-]/gu, "").replace(/\\s+/g, " ").slice(0, 100);
+    const rawSearch = (params.get("search") ?? "").trim().replace(/[^\p{L}\p{N} .@+_-]/gu, "").replace(/\s+/g, " ").slice(0, 100);
     const offset = (page - 1) * limit;
 
     let query = admin.from("lead_inquiries")
