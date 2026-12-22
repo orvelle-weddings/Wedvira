@@ -21,7 +21,6 @@
 - Storage also has platform-managed internal triggers. Do not copy or recreate Supabase-managed Storage triggers from an auth/storage schema dump.
 - Storage bucket: wedding-cloud; private; 50 MiB maximum object size; allowed types are JPEG, PNG, WebP, PDF, DOCX and XLSX.
 - storage.objects currently contains zero objects.
-- LeadSetu and NeoDove integration records are marked active, but both last_received_at values are null and lead_source_events contains zero rows. Do not treat either source as live-tested until a real signed test event is received and replay/idempotency is verified.
 
 ## Step 1 — create a secure logical database export
 
