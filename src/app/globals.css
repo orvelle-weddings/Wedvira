@@ -144,3 +144,12 @@ footer .brand{color:#f3f6fb}
 
 /* Keep the decorative note from covering the wedding artwork on narrow screens. */
 @media(max-width:650px){.hero-art .floating-note{display:none}}
+
+
+/* Visible public contact details and a clear route to the protected admin control center. */
+footer .footer-links{display:flex;justify-content:flex-end;gap:22px;flex-wrap:wrap;font-size:10px}
+footer .footer-contact{display:grid;gap:9px;justify-self:end;text-align:right;font-size:11px;line-height:1.5}
+footer .footer-contact strong{color:#d8c49e;font-size:10px;letter-spacing:.14em}
+footer .footer-contact a{color:#e3eaf3;text-decoration:underline;text-underline-offset:3px}
+footer .footer-contact .footer-admin-link{display:inline-flex;justify-self:end;margin-top:4px;padding:9px 12px;border:1px solid #71829a;border-radius:6px;text-decoration:none;color:#f3f6fb}
+@media(max-width:650px){footer .footer-links{justify-content:flex-start;gap:14px}footer .footer-contact{justify-self:start;text-align:left}footer .footer-contact .footer-admin-link{justify-self:start}}
