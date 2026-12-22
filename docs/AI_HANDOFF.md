@@ -37,13 +37,13 @@ Read docs/WEDVIRA_MASTER_ROADMAP.md first. Do not change the zero-budget-first, 
 - Supabase returned 21 active Edge Functions, including public-lead-intake, lead-source-webhook, vendor-apply, vendor-portal, match-wedding-lead, customer-wedding, customer-quotes, vendor-submit-quote, customer-accept-quote, vendor-respond-booking, advance-booking-status, notification-worker, admin-leads, admin-dashboard, admin-vendor-applications, admin-vendor-publish, razorpay-create-order and razorpay-webhook.
 - Database migration inventory returned 40 registered migrations through 2026-12-20.
 - Aggregate live table counts: lead_inquiries=4, lead_source_integrations=2, lead_source_events=0, vendor_profiles=1, quotes=0, bookings=0, notification_outbox=1.
-- LeadSetu and NeoDove integration rows are both status=active, but both last_received_at values are NULL; lead_source_events count is 0. Therefore inbound integration delivery has NOT been proven. Do not claim those sources are working until a real test event is received and traced.
+- External CRM/provider integrations are not part of the supported launch scope. Native WEDVIRA lead intake and CRM are the supported path.
 - Security advisor findings: leaked-password protection is disabled (WARN). Nine RLS-enabled tables have no policies (INFO): four ai_ops tables, public.lead_intake_rate_limits, public.lead_source_events, public.lead_source_integrations, public.notification_outbox and public.user_notification_reads. Do not blindly add policies; inspect intended service-only access, grants and schema exposure first. Enable leaked-password protection only after reviewing the Auth setting and verifying impact.
 - No database writes or configuration changes were made during this read-only inventory.
 
 ### What is not yet verified
 - Authentication and customer/vendor journeys in a real browser.
-- End-to-end lead intake and LeadSetu/NeoDove webhook delivery.
+- End-to-end native WEDVIRA lead intake and CRM flow.
 - Quote submission, customer acceptance and booking state transitions.
 - Notification delivery and worker recovery.
 - RLS policy/grant correctness and whether service-only tables are unreachable to anon/authenticated.
@@ -344,5 +344,5 @@ At the end:
   3. Perform browser-based end-to-end tests for auth, enquiry consent, vendor application/reapplication, portfolio upload, quote, booking, shortlist and budget using isolated synthetic data. The project currently has no Supabase development branch, so do not write synthetic test data into production.
   4. Review and approve metered AI budget before setting `WEDVIRA_ALLOW_METERED_AI=true`; AI Commander remains intentionally paused by default.
   5. Production frontend release remains blocked by Vercel deployment quota. Resolve within the existing Vercel project/team or obtain explicit approval for a compliant hosting migration; do not bypass quotas or alter DNS.
-- LeadSetu and NeoDove integrations remain intentionally deprioritized per owner direction; native WEDVIRA intake/CRM is the current path. Do not claim external webhook delivery is working without a real consent-safe event test.
+- External CRM/provider integrations are removed from the supported project scope. Native WEDVIRA intake/CRM is the only supported lead path.
 - No production customer records were created, updated or exported in this checkpoint.
