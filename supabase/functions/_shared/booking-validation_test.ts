@@ -18,3 +18,10 @@ Deno.test("booking status actions are allow-listed", () => {
   assertEquals(isBookingAction("vendor_complete"), true);
   assertEquals(isBookingAction("vendor_delete"), false);
 });
+
+Deno.test("booking validators reject empty, null-like and unsupported transition inputs", () => {
+  assertEquals(isUuid(""), false);
+  assertEquals(isUuid("00000000-0000-0000-0000-000000000000"), false);
+  assertEquals(isVendorBookingDecision(""), false);
+  assertEquals(isBookingAction("admin_cancel"), false);
+});
