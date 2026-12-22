@@ -8,6 +8,7 @@ type Project = {
   guest_count: number | null; budget_min: number | null; budget_max: number | null; status: string;
 };
 type Task = { id: string; title: string; category: string; status: "todo" | "in_progress" | "done"; due_date: string | null };
+type Enquiry = { id: string; subject: string | null; message: string | null; status: string; source: string; created_at: string; categories: string[] };
 
 const starterTasks = [
   ["Set your wedding date", "Planning"], ["Shortlist wedding venues", "Venue"],
@@ -21,6 +22,7 @@ export default function MyWeddings() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selected, setSelected] = useState("");
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +72,24 @@ export default function MyWeddings() {
     return () => { alive = false; };
   }, [db, loadProjects]);
 
-  useEffect(() => { if (selected) void loadTasks(selected); }, [selected, loadTasks]);
+  const loadEnquiries = useCallback(async (projectId: string) => {
+    if (!db || !projectId) { setEnquiries([]); return; }
+    const { data, error: e } = await db.from("enquiries")
+      .select("id,subject,message,status,source,created_at,categories")
+      .eq("wedding_project_id", projectId)
+      .order("created_at", { ascending: false });
+    if (e) { setError(e.message); return; }
+    setEnquiries((data || []) as Enquiry[]);
+  }, [db]);
+
+  useEffect(() => {
+    if (selected) {
+      void loadTasks(selected);
+      void loadEnquiries(selected);
+    } else {
+      setEnquiries([]);
+    }
+  }, [selected, loadTasks, loadEnquiries]);
 
   async function createProject(e: React.FormEvent) {
     e.preventDefault();
@@ -159,6 +178,22 @@ export default function MyWeddings() {
             <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:8}}><span>Planning progress</span><strong>{progress}%</strong></div>
             <div style={{height:7,background:"#5c5a56",borderRadius:10,overflow:"hidden"}}><div style={{height:"100%",width:progress+"%",background:"#d7c5a3",borderRadius:10}}/></div>
           </div>}
+          <div className="workspace-card" style={{textAlign:"left",marginTop:16}}>
+            <div className="eyebrow">ENQUIRY TRACKING</div>
+            <h2 style={{margin:"6px 0"}}>Your wedding requests</h2>
+            {enquiries.length === 0 ? <p>Enquiries linked to this wedding will appear here after WEDVIRA reviews and adds them to your workspace.</p> :
+              <div style={{display:"grid",gap:12}}>
+                {enquiries.map(enquiry=><div key={enquiry.id} style={{borderTop:"1px solid #817a70",paddingTop:12}}>
+                  <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}>
+                    <strong>{enquiry.subject || "Wedding enquiry"}</strong>
+                    <span style={{fontSize:12,border:"1px solid #a99b86",borderRadius:20,padding:"4px 9px"}}>{enquiry.status.replaceAll("_"," ")}</span>
+                  </div>
+                  {enquiry.categories?.length>0&&<small style={{display:"block",opacity:.75,marginTop:5}}>{enquiry.categories.join(" · ")}</small>}
+                  {enquiry.message&&<p style={{fontSize:13,margin:"7px 0"}}>{enquiry.message}</p>}
+                  <small style={{opacity:.7}}>Submitted {new Date(enquiry.created_at).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</small>
+                </div>)}
+              </div>}
+          </div>
           <div className="workspace-card" style={{textAlign:"left",marginTop:16}}>
             <div className="eyebrow"><ClipboardList size={14}/> YOUR CHECKLIST</div>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><h2 style={{margin:0}}>One step at a time.</h2><button className="workspace-secondary-button" type="button" onClick={()=>setShowTaskForm(v=>!v)}><Plus size={15}/> Add task</button></div>
