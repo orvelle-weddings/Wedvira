@@ -35,7 +35,7 @@ export default function EnquiryPage() {
       const intakeUrl="/api/public-lead-intake";
       const response=await fetch(intakeUrl,{
         method:"POST",
-        headers:{"Content-Type":"application/json","apikey":supabaseKey},
+        headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
           full_name:name.trim(),phone:phone.trim(),email:email.trim()||null,city:city.trim()||null,
           event_date:date||null,guest_count:guests?Number(guests):null,
