@@ -19,7 +19,7 @@ select set_config('request.jwt.claims','{"sub":"52000000-0000-4000-8000-00000000
 select is((select count(*)::integer from public.customer_enquiry_drafts),0,'another customer cannot see the draft');
 select is((select count(*)::integer from public.customer_enquiry_drafts),0,'vendor identity cannot read customer draft');
 select throws_ok(
-  $insert into public.customer_enquiry_drafts(customer_id,draft_data) values ('52000000-0000-4000-8000-000000000011','{}'::jsonb)$,
+  $insert$ into public.customer_enquiry_drafts(customer_id,draft_data) values ('52000000-0000-4000-8000-000000000011','{}'::jsonb)$insert$,
   '42501',
   null,
   'vendor cannot create or spoof a customer-owned draft'
