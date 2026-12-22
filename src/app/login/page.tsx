@@ -56,7 +56,7 @@ export default function LoginPage() {
     <main className="auth-shell">
       <a href="/" className="back-link"><ArrowLeft size={16} /> Back to WEDVIRA</a>
       <section className="auth-card">
-        <div className="brand"><span className="brand-mark">W</span><span>WEDVIRA<small>YOUR WEDDING, WELL PLANNED</small></span></div>
+        <a href="/" className="brand" aria-label="WEDVIRA home"><img className="brand-logo" src="/images/wedvira-official-logo.svg" alt="WEDVIRA official logo" /><span>WEDVIRA<small>YOUR WEDDING, WELL PLANNED</small></span></a>
         <div className="eyebrow">WELCOME BACK</div>
         <h1>Let’s make it<br /><em>memorable.</em></h1>
         <p>Sign in with your registered email address and password.</p>
