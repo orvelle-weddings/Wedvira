@@ -17,5 +17,5 @@ Deno.test("WhatsApp reservation is persisted as an uncertain channel before send
   assertEquals(payload._wedvira_uncertain_channels, ["whatsapp"]);
   const repeated = withUncertainChannel(payload, "whatsapp");
   assertEquals(repeated._wedvira_uncertain_channels, ["whatsapp"]);
-  assertEquals(payload.name, "test");
+  assertEquals(initial.name, "test");
 });
