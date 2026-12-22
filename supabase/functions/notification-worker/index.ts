@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { notificationIdempotencyKey, withUncertainChannel } from "../_shared/notification-idempotency.ts";
+import { getPendingNotificationChannels, notificationIdempotencyKey, withUncertainChannel } from "../_shared/notification-idempotency.ts";
 
 const origins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com"]);
 const json = (body: unknown, status=200, headers: Record<string,string>={}) =>
@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
         ? payload._wedvira_delivered_channels.filter((c:unknown)=>typeof c==="string") as string[] : [];
       let uncertain=Array.isArray(payload._wedvira_uncertain_channels)
         ? payload._wedvira_uncertain_channels.filter((c:unknown)=>typeof c==="string") as string[] : [];
-      const pendingChannels=requestedChannels.filter((channel:string)=>!delivered.includes(channel)&&!uncertain.includes(channel));
+      const pendingChannels=getPendingNotificationChannels(requestedChannels,delivered,uncertain);
       const readyChannels=pendingChannels.filter((channel:string)=>
         (channel==="email"&&emailReady)||(channel==="whatsapp"&&whatsappReady));
       if(readyChannels.length===0) {
