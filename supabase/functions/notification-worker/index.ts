@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { notificationIdempotencyKey } from "../_shared/notification-idempotency.ts";
 
 const origins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com"]);
 const json = (body: unknown, status=200, headers: Record<string,string>={}) =>
@@ -54,7 +55,9 @@ Deno.serve(async (req: Request) => {
       const payload=(job.payload&&typeof job.payload==="object"&&!Array.isArray(job.payload)?job.payload:{}) as Record<string,unknown>;
       const delivered=Array.isArray(payload._wedvira_delivered_channels)
         ? payload._wedvira_delivered_channels.filter((c:unknown)=>typeof c==="string") as string[] : [];
-      const pendingChannels=requestedChannels.filter((channel:string)=>!delivered.includes(channel));
+      const uncertain=Array.isArray(payload._wedvira_uncertain_channels)
+        ? payload._wedvira_uncertain_channels.filter((c:unknown)=>typeof c==="string") as string[] : [];
+      const pendingChannels=requestedChannels.filter((channel:string)=>!delivered.includes(channel)&&!uncertain.includes(channel));
       const readyChannels=pendingChannels.filter((channel:string)=>
         (channel==="email"&&emailReady)||(channel==="whatsapp"&&whatsappReady));
       if(readyChannels.length===0) {
@@ -81,11 +84,12 @@ Deno.serve(async (req: Request) => {
       const message=lines.join("\n");
       const errors:string[]=[];
       const newlyDelivered:string[]=[];
+      const newlyUncertain:string[]=[];
       let attempted=0;
       if(readyChannels.includes("email")&&adminEmail&&fromEmail&&resendKey) {
         attempted++;
         try {
-          const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json"},body:JSON.stringify({from:fromEmail,to:[adminEmail],subject:title,text:message})});
+          const res=await fetch("https://api.resend.com/emails",{method:"POST",headers:{"Authorization":"Bearer "+resendKey,"Content-Type":"application/json","Idempotency-Key":notificationIdempotencyKey(job.id,"email")},body:JSON.stringify({from:fromEmail,to:[adminEmail],subject:title,text:message})});
           if(!res.ok) throw new Error("Resend HTTP "+res.status);
           newlyDelivered.push("email");
         } catch(e) { errors.push("email: "+String(e).slice(0,250)); }
@@ -96,31 +100,34 @@ Deno.serve(async (req: Request) => {
           const res=await fetch("https://graph.facebook.com/v21.0/"+encodeURIComponent(waPhoneId)+"/messages",{method:"POST",headers:{"Authorization":"Bearer "+waToken,"Content-Type":"application/json"},body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:adminPhone,type:"text",text:{preview_url:false,body:message}})});
           if(!res.ok) throw new Error("WhatsApp HTTP "+res.status);
           newlyDelivered.push("whatsapp");
-        } catch(e) { errors.push("whatsapp: "+String(e).slice(0,250)); }
+        } catch(e) { newlyUncertain.push("whatsapp"); errors.push("whatsapp delivery outcome is uncertain; automatic retry suppressed: "+String(e).slice(0,200)); }
       }
       const allDelivered=[...new Set([...delivered,...newlyDelivered])];
-      const allDone=requestedChannels.length>0&&requestedChannels.every((channel:string)=>allDelivered.includes(channel));
-      const hasPending=requestedChannels.some((channel:string)=>!allDelivered.includes(channel));
+      const allUncertain=[...new Set([...uncertain,...newlyUncertain])];
+      const remainingChannels=requestedChannels.filter((channel:string)=>!allDelivered.includes(channel)&&!allUncertain.includes(channel));
+      const allDone=requestedChannels.length>0&&remainingChannels.length===0&&allUncertain.length===0;
+      const hasPending=remainingChannels.length>0;
       let status:string;
       let retryAt:string|null=null;
       if(allDone) status="sent";
+      else if(!hasPending) status=allDelivered.length>0?"partial":"failed";
       else if(job.attempts+1<5) {
         status="queued";
         const delayMinutes=Math.min(60,Math.pow(2,job.attempts)*5);
         retryAt=new Date(Date.now()+delayMinutes*60*1000).toISOString();
       } else status=allDelivered.length>0?"partial":"failed";
       const lastError=errors.length?errors.join("; "):hasPending?"Waiting for channel configuration":null;
-      const nextPayload={...payload,_wedvira_delivered_channels:allDelivered};
+      const nextPayload={...payload,_wedvira_delivered_channels:allDelivered,_wedvira_uncertain_channels:allUncertain};
       const {error:updateErr}=await db.from("notification_outbox").update({
         status,locked_at:null,last_error:lastError,scheduled_for:retryAt??job.scheduled_for,
-        processed_at:allDone?new Date().toISOString():null,payload:nextPayload
+        processed_at:(allDone||!hasPending)?new Date().toISOString():null,payload:nextPayload
       }).eq("id",job.id);
       if(updateErr) throw updateErr;
       if(status==="sent") summary.sent++;
       else if(status==="partial") summary.partial++;
       else if(status==="failed") summary.failed++;
       else summary.waiting_for_config++;
-      summary.results.push({id:job.id,status,attempted_channels:attempted,successful_channels:newlyDelivered,pending_channels:requestedChannels.filter((channel:string)=>!allDelivered.includes(channel)),retry_at:retryAt,error:lastError});
+      summary.results.push({id:job.id,status,attempted_channels:attempted,successful_channels:newlyDelivered,pending_channels:remainingChannels,uncertain_channels:allUncertain,retry_at:retryAt,error:lastError});
     }
     return json({ok:true,summary},200,headers);
   } catch(e) {
