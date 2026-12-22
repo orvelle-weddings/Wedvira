@@ -16,7 +16,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
   if (req.method === "OPTIONS") return new Response(null, {status:204,headers:{
     "Access-Control-Allow-Methods":"POST, OPTIONS",
-    "Access-Control-Allow-Headers":"authorization, apikey, content-type",
+    "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-supabase-api-version",
     ...(origin && isAllowedOrigin(origin) ? {"Access-Control-Allow-Origin":origin} : {})
   }});
   if (req.method !== "POST") return reply({error:"Method not allowed"},405,origin);
