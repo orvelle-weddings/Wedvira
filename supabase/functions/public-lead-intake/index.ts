@@ -34,7 +34,10 @@ Deno.serve(async(req:Request)=>{
   const consent_to_contact=body.consent_to_contact===true;
   if(!consent_to_contact)return reply({error:"Please confirm that WEDVIRA may contact you about this enquiry."},400,headers);
   const categories=Array.isArray(body.categories)?normalizeWeddingCategories(body.categories.slice(0,30).map(v=>String(v).slice(0,80))):[];
-  const event_types=Array.isArray(body.event_types)?body.event_types.slice(0,15).map(v=>String(v).trim().slice(0,60)).filter(v=>v.length>0):[];
+  const event_types=Array.isArray(body.event_types)?[...new Set(body.event_types.slice(0,20).map(v=>String(v).trim().slice(0,60)).filter(v=>v.length>0))]:[];
+  const rawEventDetails=Array.isArray(body.event_details)?body.event_details.slice(0,20):[];
+  const event_details=rawEventDetails.map((item)=>{const value=item&&typeof item==="object"?item as Record<string,unknown>:{};const date=value.date?String(value.date):null;if(date){if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))throw new Error("Please provide a valid date for each function.");const parsed=new Date(date+"T00:00:00.000Z");if(Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==date)throw new Error("Please provide a real calendar date for each function.");}const guests=value.guest_count==null||value.guest_count===""?null:Number(value.guest_count);if(guests!==null&&(!Number.isInteger(guests)||guests<1||guests>100000))throw new Error("Please check the guest count for each function.");return{name:String(value.name??"").trim().slice(0,60),date,start_time:value.start_time?String(value.start_time).slice(0,5):null,end_time:value.end_time?String(value.end_time).slice(0,5):null,city:value.city?String(value.city).trim().slice(0,120):null,venue:value.venue?String(value.venue).trim().slice(0,180):null,guest_count:guests,special_requirements:value.special_requirements?String(value.special_requirements).trim().slice(0,1000):null};}).filter(item=>item.name.length>0);
+  if(event_details.length>0&&event_types.length>0&&event_details.some(item=>!event_types.includes(item.name)))return reply({error:"Function details do not match selected functions."},400,headers);
   const country_code=String(body.country_code??"IN").toUpperCase().slice(0,3);
   const currencyMap:Record<string,string>={IN:"INR",US:"USD",GB:"GBP",AE:"AED",CA:"CAD",AU:"AUD",SG:"SGD"};
   const currency_code=String(body.currency_code??currencyMap[country_code]??"USD").toUpperCase().slice(0,3);
@@ -62,7 +65,7 @@ Deno.serve(async(req:Request)=>{
     if(updateConsentError)throw updateConsentError;
    }
   }else{
-   const{data:createdLead,error:createError}=await supabase.from("lead_inquiries").insert({organization_id:org.id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,categories,message,source,referral_code,landing_path,utm_campaign,country_code,currency_code,event_types,coordination_mode,consent_to_share,consent_to_contact}).select("id,created_at").single();
+   const{data:createdLead,error:createError}=await supabase.from("lead_inquiries").insert({organization_id:org.id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,categories,message,source,referral_code,landing_path,utm_campaign,country_code,currency_code,event_types,event_details,coordination_mode,consent_to_share,consent_to_contact}).select("id,created_at").single();
    if(createError)throw createError;
    leadRecord=createdLead;
   }
