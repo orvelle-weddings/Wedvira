@@ -12,6 +12,7 @@ type Lead = {
   email: string | null;
   city: string | null;
   event_date: string | null;
+  event_details?: { name: string; date: string | null; start_time?: string | null; end_time?: string | null; city?: string | null; venue?: string | null; guest_count?: number | null; special_requirements?: string | null }[];
   guest_count: number | null;
   budget_min: number | null;
   budget_max: number | null;
@@ -261,6 +262,7 @@ export default function AdminLeadsPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, marginTop: 14, fontSize: 13 }}>
             <div><b>Phone</b><div>{lead.phone || "Not provided"}</div></div><div><b>Email</b><div>{lead.email || "Not provided"}</div></div><div><b>Guest count</b><div>{lead.guest_count ?? "Not provided"}</div></div><div><b>Budget</b><div>{money(lead.budget_min)} – {money(lead.budget_max)}</div></div>
           </div>
+          {lead.event_details && lead.event_details.length > 0 && <section style={{ marginTop: 14, padding: 12, border: "1px solid #dce1e8", borderRadius: 10, background: "#fbfcfe" }}><b style={{ fontSize: 13 }}>Event schedule ({lead.event_details.length})</b><div style={{ display: "grid", gap: 9, marginTop: 9 }}>{lead.event_details.map((event, index) => <div key={`${event.name}-${index}`} style={{ borderTop: index ? "1px solid #e5eaf0" : 0, paddingTop: index ? 9 : 0, fontSize: 13 }}><b>{event.name}</b><div style={{ color: "#56637a", marginTop: 3 }}>{[date(event.date), event.start_time && event.end_time ? `${event.start_time}–${event.end_time}` : event.start_time || event.end_time, event.city, event.venue, event.guest_count ? `${event.guest_count} guests` : null].filter(Boolean).join(" · ") || "Details to be confirmed"}</div>{event.special_requirements && <div style={{ color: "#56637a", marginTop: 3 }}>Requirements: {event.special_requirements}</div>}</div>)}</div></section>}
           <div style={{ marginTop: 13, display: "flex", gap: 9, alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ display: "inline-flex", gap: 8, alignItems: "center", padding: "10px 12px", borderRadius: 10, background: lead.consent_to_contact === true ? "#edf7f0" : "#fff3ed", color: lead.consent_to_contact === true ? "#24633b" : "#8b4429", fontSize: 13, fontWeight: 650 }}>
               {lead.consent_to_contact === true ? <ShieldCheck size={17}/> : <ShieldAlert size={17}/>}
