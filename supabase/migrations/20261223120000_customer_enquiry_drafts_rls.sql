@@ -7,6 +7,8 @@ create table if not exists public.customer_enquiry_drafts (
   updated_at timestamptz not null default now(),
   constraint customer_enquiry_drafts_data_object check (jsonb_typeof(draft_data) = 'object')
 );
+create unique index if not exists customer_enquiry_drafts_one_per_customer_idx
+  on public.customer_enquiry_drafts (customer_id);
 create index if not exists customer_enquiry_drafts_customer_updated_idx
   on public.customer_enquiry_drafts (customer_id, updated_at desc);
 alter table public.customer_enquiry_drafts enable row level security;
