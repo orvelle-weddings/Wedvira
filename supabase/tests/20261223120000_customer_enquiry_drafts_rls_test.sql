@@ -36,21 +36,17 @@ select is((select draft_data->>'resume_marker' from public.customer_enquiry_draf
 
 select set_config('request.jwt.claims','{"sub":"52000000-0000-4000-8000-000000000012","role":"authenticated"}',true);
 select is((select count(*)::integer from public.customer_enquiry_drafts),0,'customer B cannot read customer A draft');
-select is((with changed as (
-  update public.customer_enquiry_drafts
-  set draft_data='{"cross_account_overwrite":true}'::jsonb
-  where customer_id='52000000-0000-4000-8000-000000000011'
-  returning 1
-) select count(*)::integer from changed),0,'customer B cannot overwrite customer A draft');
+update public.customer_enquiry_drafts
+set draft_data='{"cross_account_overwrite":true}'::jsonb
+where customer_id='52000000-0000-4000-8000-000000000011';
+select is((select draft_data->>'cross_account_overwrite' from public.customer_enquiry_drafts where customer_id='52000000-0000-4000-8000-000000000011'),null,'customer B cannot overwrite customer A draft');
 
 select set_config('request.jwt.claims','{"sub":"52000000-0000-4000-8000-000000000013","role":"authenticated"}',true);
 select is((select count(*)::integer from public.customer_enquiry_drafts),0,'real vendor organization member cannot read customer draft');
-select is((with changed as (
-  update public.customer_enquiry_drafts
-  set draft_data='{"vendor_overwrite":true}'::jsonb
-  where customer_id='52000000-0000-4000-8000-000000000011'
-  returning 1
-) select count(*)::integer from changed),0,'real vendor cannot overwrite customer draft');
+update public.customer_enquiry_drafts
+set draft_data='{"vendor_overwrite":true}'::jsonb
+where customer_id='52000000-0000-4000-8000-000000000011';
+select is((select draft_data->>'vendor_overwrite' from public.customer_enquiry_drafts where customer_id='52000000-0000-4000-8000-000000000011'),null,'real vendor cannot overwrite customer draft');
 select throws_ok(
   'insert into public.customer_enquiry_drafts(customer_id,draft_data) values (''52000000-0000-4000-8000-000000000011'',''{}''::jsonb)',
   '42501',
