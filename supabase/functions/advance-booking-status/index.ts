@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isUuid, isBookingAction } from "../_shared/booking-validation.ts";
 const allowedOrigins=new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-ihowvibcj-jivman09-6872.vercel.app"]);
 const isAllowedOrigin = (origin:string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
 const headers=(origin:string)=>({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type",...(origin&&isAllowedOrigin(origin)?{"Access-Control-Allow-Origin":origin}:{})});
@@ -15,9 +16,8 @@ Deno.serve(async(req:Request)=>{
   const raw=await req.text();if(raw.length>5000)return reply({error:"Request too large"},413,origin);
   let body:Record<string,unknown>;try{body=JSON.parse(raw);}catch{return reply({error:"Invalid JSON"},400,origin);}
   const bookingId=String(body.booking_id??""),action=String(body.action??"");
-  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if(!uuid.test(bookingId))return reply({error:"A valid booking_id is required"},400,origin);
-  if(!["customer_cancel","vendor_start","vendor_complete"].includes(action))return reply({error:"Unsupported booking action"},400,origin);
+  if(!isUuid(bookingId))return reply({error:"A valid booking_id is required"},400,origin);
+  if(!isBookingAction(action))return reply({error:"Unsupported booking action"},400,origin);
   const url=Deno.env.get("SUPABASE_URL"),key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");if(!url||!key)throw new Error("Server configuration missing");
   const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:auth,error:authError}=await db.auth.getUser(token);if(authError||!auth.user)return reply({error:"Invalid session"},401,origin);
