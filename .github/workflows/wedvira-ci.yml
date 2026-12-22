@@ -298,6 +298,13 @@ jobs:
             fi
             echo "PASS $route -> HTTP $status (expected $expected)"
           done
+          proxy_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" -X POST -H "Content-Type: text/plain" --data "invalid" http://127.0.0.1:3000/api/public-lead-intake)
+          if [ "$proxy_status" != "415" ]; then
+            echo "Enquiry proxy returned HTTP $proxy_status for an unsupported content type (expected 415)."
+            exit 1
+          fi
+          echo "PASS same-origin enquiry proxy rejects unsupported content types"
+
           curl --fail --silent http://127.0.0.1:3000/manifest.webmanifest | node -e '
             let body = "";
             process.stdin.setEncoding("utf8");
