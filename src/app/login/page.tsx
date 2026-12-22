@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import { ArrowLeft, ArrowRight, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 
@@ -20,6 +20,16 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const signupNext = typeof window === "undefined" ? "/my-weddings" : (new URLSearchParams(window.location.search).get("next") || "/my-weddings");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get("error");
+    if (error === "auth_config") {
+      setNotice("Secure sign-in is temporarily unavailable. Please try again shortly.");
+    } else if (error === "auth_callback") {
+      setNotice("Your sign-in or recovery link could not be verified. It may have expired. Please try again.");
+    }
+  }, []);
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
