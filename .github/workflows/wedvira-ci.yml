@@ -89,6 +89,965 @@ jobs:
           fi
           passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
           if [ "$passed" -ne 5 ] || ! printf '%s\\n' "$output" | grep -q '^1..5
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more pgTAP assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 15 ] || ! printf '%s\\n' "$output" | grep -q '^1..15$'; then
+            echo "Expected 15 pgTAP assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 46 assisted lead conversion database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182000_assisted_lead_conversion_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more assisted lead conversion assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 46 ] || ! printf '%s\\n' "$output" | grep -q '^1..46$'; then
+            echo "Expected 46 assisted lead conversion assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Prepare concurrent lead conversion fixture
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182001_assisted_lead_conversion_concurrency_setup.sql
+
+      - name: Verify concurrent idempotent lead conversion
+        run: |
+          set -euo pipefail
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-a.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_a=$!
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-b.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_b=$!
+          wait "$pid_a"
+          wait "$pid_b"
+          cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json"
+          false_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": false' | wc -l)
+          true_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": true' | wc -l)
+          if [ "$false_count" -ne 1 ] || [ "$true_count" -ne 1 ]; then
+            echo "Expected exactly one new conversion and one idempotent replay."
+            exit 1
+          fi
+          counts=$(docker exec wedvira-pgtap psql -X -qAt -F '|' -U postgres -d wedvira_test -c "
+            select
+              (select count(*) from public.lead_conversions where lead_id='41000000-0000-4000-8000-000000000001'),
+              (select count(*) from public.wedding_projects where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select count(*) from public.enquiries where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select (converted_at is not null)::int from public.lead_inquiries where id='41000000-0000-4000-8000-000000000001');
+          ")
+          if [ "$counts" != "1|1|1|1" ]; then
+            echo "Concurrent conversion created unexpected records: $counts"
+            exit 1
+          fi
+
+      - name: Stop isolated PostgreSQL test database
+        if: always()
+        run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
+
+
+  edge-functions:
+    name: Edge Function type and consent tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+
+  frontend:
+    name: TypeScript, Next.js build and route/PWA smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh lockfile for pinned security patch
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+        run: npm run build
+
+      - name: Build portable Docker image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key \
+            -t wedvira-portable:ci .
+
+      - name: Smoke test portable Docker runtime and critical routes
+        run: |
+          docker run --detach --name wedvira-portable-ci -p 3000:3000 wedvira-portable:ci
+          trap 'docker rm -f wedvira-portable-ci >/dev/null 2>&1 || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "true" ]; then
+            docker logs wedvira-portable-ci
+            exit 1
+          fi
+          routes=(
+            /
+            /vendors
+            /enquire
+            /login
+            /pricing
+            /privacy
+            /terms
+            /vendor/join
+            /vendor/onboarding
+            /vendor/inbox
+            /vendor/portfolio
+            /admin/leads
+            /admin/notifications
+            /admin/vendor-applications
+            /ai-commander
+            /my-weddings
+            /my-weddings/shortlist
+            /my-weddings/budget
+            /my-weddings/quotes
+            /my-weddings/bookings
+          )
+          for route in "${routes[@]}"; do
+            status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$route")
+            if [ "$status" != "200" ]; then
+              echo "Route $route returned HTTP $status (expected 200)."
+              docker logs wedvira-portable-ci
+              exit 1
+            fi
+            echo "PASS $route -> HTTP 200"
+          done
+          curl --fail --silent http://127.0.0.1:3000/manifest.webmanifest | node -e '
+            let body = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", chunk => body += chunk);
+            process.stdin.on("end", () => {
+              const manifest = JSON.parse(body);
+              if (!manifest.name || !manifest.start_url || manifest.display !== "standalone" || !Array.isArray(manifest.icons) || manifest.icons.length < 1) {
+                console.error("PWA manifest is missing required install metadata.");
+                process.exit(1);
+              }
+              console.log("PASS PWA manifest JSON and install metadata");
+            });
+          '
+          curl --fail --silent http://127.0.0.1:3000/sw.js >/dev/null
+          echo "PASS service worker asset"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-192.png >/dev/null
+          echo "PASS 192px install icon"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-512.png >/dev/null
+          echo "PASS 512px install icon"
+
+  dependency-security:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh lockfile for patched dependency overrides
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=high
+; then
+            echo "Expected 5 quote authorization assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 15 pgTAP database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more pgTAP assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 15 ] || ! printf '%s\\n' "$output" | grep -q '^1..15$'; then
+            echo "Expected 15 pgTAP assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 46 assisted lead conversion database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182000_assisted_lead_conversion_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more assisted lead conversion assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 46 ] || ! printf '%s\\n' "$output" | grep -q '^1..46$'; then
+            echo "Expected 46 assisted lead conversion assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Prepare concurrent lead conversion fixture
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182001_assisted_lead_conversion_concurrency_setup.sql
+
+      - name: Verify concurrent idempotent lead conversion
+        run: |
+          set -euo pipefail
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-a.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_a=$!
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-b.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_b=$!
+          wait "$pid_a"
+          wait "$pid_b"
+          cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json"
+          false_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": false' | wc -l)
+          true_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": true' | wc -l)
+          if [ "$false_count" -ne 1 ] || [ "$true_count" -ne 1 ]; then
+            echo "Expected exactly one new conversion and one idempotent replay."
+            exit 1
+          fi
+          counts=$(docker exec wedvira-pgtap psql -X -qAt -F '|' -U postgres -d wedvira_test -c "
+            select
+              (select count(*) from public.lead_conversions where lead_id='41000000-0000-4000-8000-000000000001'),
+              (select count(*) from public.wedding_projects where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select count(*) from public.enquiries where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select (converted_at is not null)::int from public.lead_inquiries where id='41000000-0000-4000-8000-000000000001');
+          ")
+          if [ "$counts" != "1|1|1|1" ]; then
+            echo "Concurrent conversion created unexpected records: $counts"
+            exit 1
+          fi
+
+      - name: Stop isolated PostgreSQL test database
+        if: always()
+        run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
+
+
+  edge-functions:
+    name: Edge Function type and consent tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+
+  frontend:
+    name: TypeScript, Next.js build and route/PWA smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh lockfile for pinned security patch
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+        run: npm run build
+
+      - name: Build portable Docker image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key \
+            -t wedvira-portable:ci .
+
+      - name: Smoke test portable Docker runtime and critical routes
+        run: |
+          docker run --detach --name wedvira-portable-ci -p 3000:3000 wedvira-portable:ci
+          trap 'docker rm -f wedvira-portable-ci >/dev/null 2>&1 || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "true" ]; then
+            docker logs wedvira-portable-ci
+            exit 1
+          fi
+          routes=(
+            /
+            /vendors
+            /enquire
+            /login
+            /pricing
+            /privacy
+            /terms
+            /vendor/join
+            /vendor/onboarding
+            /vendor/inbox
+            /vendor/portfolio
+            /admin/leads
+            /admin/notifications
+            /admin/vendor-applications
+            /ai-commander
+            /my-weddings
+            /my-weddings/shortlist
+            /my-weddings/budget
+            /my-weddings/quotes
+            /my-weddings/bookings
+          )
+          for route in "${routes[@]}"; do
+            status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$route")
+            if [ "$status" != "200" ]; then
+              echo "Route $route returned HTTP $status (expected 200)."
+              docker logs wedvira-portable-ci
+              exit 1
+            fi
+            echo "PASS $route -> HTTP 200"
+          done
+          curl --fail --silent http://127.0.0.1:3000/manifest.webmanifest | node -e '
+            let body = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", chunk => body += chunk);
+            process.stdin.on("end", () => {
+              const manifest = JSON.parse(body);
+              if (!manifest.name || !manifest.start_url || manifest.display !== "standalone" || !Array.isArray(manifest.icons) || manifest.icons.length < 1) {
+                console.error("PWA manifest is missing required install metadata.");
+                process.exit(1);
+              }
+              console.log("PASS PWA manifest JSON and install metadata");
+            });
+          '
+          curl --fail --silent http://127.0.0.1:3000/sw.js >/dev/null
+          echo "PASS service worker asset"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-192.png >/dev/null
+          echo "PASS 192px install icon"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-512.png >/dev/null
+          echo "PASS 512px install icon"
+
+  dependency-security:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh lockfile for patched dependency overrides
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=high
+; then
+            echo "Expected 5 quote authorization assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 15 pgTAP database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more pgTAP assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 15 ] || ! printf '%s\\n' "$output" | grep -q '^1..15$'; then
+            echo "Expected 15 pgTAP assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 46 assisted lead conversion database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182000_assisted_lead_conversion_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more assisted lead conversion assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 46 ] || ! printf '%s\\n' "$output" | grep -q '^1..46$'; then
+            echo "Expected 46 assisted lead conversion assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Prepare concurrent lead conversion fixture
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182001_assisted_lead_conversion_concurrency_setup.sql
+
+      - name: Verify concurrent idempotent lead conversion
+        run: |
+          set -euo pipefail
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-a.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_a=$!
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-b.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_b=$!
+          wait "$pid_a"
+          wait "$pid_b"
+          cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json"
+          false_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": false' | wc -l)
+          true_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": true' | wc -l)
+          if [ "$false_count" -ne 1 ] || [ "$true_count" -ne 1 ]; then
+            echo "Expected exactly one new conversion and one idempotent replay."
+            exit 1
+          fi
+          counts=$(docker exec wedvira-pgtap psql -X -qAt -F '|' -U postgres -d wedvira_test -c "
+            select
+              (select count(*) from public.lead_conversions where lead_id='41000000-0000-4000-8000-000000000001'),
+              (select count(*) from public.wedding_projects where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select count(*) from public.enquiries where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select (converted_at is not null)::int from public.lead_inquiries where id='41000000-0000-4000-8000-000000000001');
+          ")
+          if [ "$counts" != "1|1|1|1" ]; then
+            echo "Concurrent conversion created unexpected records: $counts"
+            exit 1
+          fi
+
+      - name: Stop isolated PostgreSQL test database
+        if: always()
+        run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
+
+
+  edge-functions:
+    name: Edge Function type and consent tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+
+  frontend:
+    name: TypeScript, Next.js build and route/PWA smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh lockfile for pinned security patch
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+        run: npm run build
+
+      - name: Build portable Docker image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key \
+            -t wedvira-portable:ci .
+
+      - name: Smoke test portable Docker runtime and critical routes
+        run: |
+          docker run --detach --name wedvira-portable-ci -p 3000:3000 wedvira-portable:ci
+          trap 'docker rm -f wedvira-portable-ci >/dev/null 2>&1 || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "true" ]; then
+            docker logs wedvira-portable-ci
+            exit 1
+          fi
+          routes=(
+            /
+            /vendors
+            /enquire
+            /login
+            /pricing
+            /privacy
+            /terms
+            /vendor/join
+            /vendor/onboarding
+            /vendor/inbox
+            /vendor/portfolio
+            /admin/leads
+            /admin/notifications
+            /admin/vendor-applications
+            /ai-commander
+            /my-weddings
+            /my-weddings/shortlist
+            /my-weddings/budget
+            /my-weddings/quotes
+            /my-weddings/bookings
+          )
+          for route in "${routes[@]}"; do
+            status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$route")
+            if [ "$status" != "200" ]; then
+              echo "Route $route returned HTTP $status (expected 200)."
+              docker logs wedvira-portable-ci
+              exit 1
+            fi
+            echo "PASS $route -> HTTP 200"
+          done
+          curl --fail --silent http://127.0.0.1:3000/manifest.webmanifest | node -e '
+            let body = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", chunk => body += chunk);
+            process.stdin.on("end", () => {
+              const manifest = JSON.parse(body);
+              if (!manifest.name || !manifest.start_url || manifest.display !== "standalone" || !Array.isArray(manifest.icons) || manifest.icons.length < 1) {
+                console.error("PWA manifest is missing required install metadata.");
+                process.exit(1);
+              }
+              console.log("PASS PWA manifest JSON and install metadata");
+            });
+          '
+          curl --fail --silent http://127.0.0.1:3000/sw.js >/dev/null
+          echo "PASS service worker asset"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-192.png >/dev/null
+          echo "PASS 192px install icon"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-512.png >/dev/null
+          echo "PASS 512px install icon"
+
+  dependency-security:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh lockfile for patched dependency overrides
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=high
+; then
+            echo "Expected 5 quote authorization assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 15 pgTAP database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more pgTAP assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 15 ] || ! printf '%s\\n' "$output" | grep -q '^1..15$'; then
+            echo "Expected 15 pgTAP assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 46 assisted lead conversion database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182000_assisted_lead_conversion_test.sql)
+          printf '%s\\n' "$output"
+          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+            echo "One or more assisted lead conversion assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 46 ] || ! printf '%s\\n' "$output" | grep -q '^1..46$'; then
+            echo "Expected 46 assisted lead conversion assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Prepare concurrent lead conversion fixture
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182001_assisted_lead_conversion_concurrency_setup.sql
+
+      - name: Verify concurrent idempotent lead conversion
+        run: |
+          set -euo pipefail
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-a.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_a=$!
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-b.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_b=$!
+          wait "$pid_a"
+          wait "$pid_b"
+          cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json"
+          false_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": false' | wc -l)
+          true_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": true' | wc -l)
+          if [ "$false_count" -ne 1 ] || [ "$true_count" -ne 1 ]; then
+            echo "Expected exactly one new conversion and one idempotent replay."
+            exit 1
+          fi
+          counts=$(docker exec wedvira-pgtap psql -X -qAt -F '|' -U postgres -d wedvira_test -c "
+            select
+              (select count(*) from public.lead_conversions where lead_id='41000000-0000-4000-8000-000000000001'),
+              (select count(*) from public.wedding_projects where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select count(*) from public.enquiries where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select (converted_at is not null)::int from public.lead_inquiries where id='41000000-0000-4000-8000-000000000001');
+          ")
+          if [ "$counts" != "1|1|1|1" ]; then
+            echo "Concurrent conversion created unexpected records: $counts"
+            exit 1
+          fi
+
+      - name: Stop isolated PostgreSQL test database
+        if: always()
+        run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
+
+
+  edge-functions:
+    name: Edge Function type and consent tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+
+  frontend:
+    name: TypeScript, Next.js build and route/PWA smoke tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh lockfile for pinned security patch
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+        run: npm run build
+
+      - name: Build portable Docker image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key \
+            -t wedvira-portable:ci .
+
+      - name: Smoke test portable Docker runtime and critical routes
+        run: |
+          docker run --detach --name wedvira-portable-ci -p 3000:3000 wedvira-portable:ci
+          trap 'docker rm -f wedvira-portable-ci >/dev/null 2>&1 || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "true" ]; then
+            docker logs wedvira-portable-ci
+            exit 1
+          fi
+          routes=(
+            /
+            /vendors
+            /enquire
+            /login
+            /pricing
+            /privacy
+            /terms
+            /vendor/join
+            /vendor/onboarding
+            /vendor/inbox
+            /vendor/portfolio
+            /admin/leads
+            /admin/notifications
+            /admin/vendor-applications
+            /ai-commander
+            /my-weddings
+            /my-weddings/shortlist
+            /my-weddings/budget
+            /my-weddings/quotes
+            /my-weddings/bookings
+          )
+          for route in "${routes[@]}"; do
+            status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$route")
+            if [ "$status" != "200" ]; then
+              echo "Route $route returned HTTP $status (expected 200)."
+              docker logs wedvira-portable-ci
+              exit 1
+            fi
+            echo "PASS $route -> HTTP 200"
+          done
+          curl --fail --silent http://127.0.0.1:3000/manifest.webmanifest | node -e '
+            let body = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", chunk => body += chunk);
+            process.stdin.on("end", () => {
+              const manifest = JSON.parse(body);
+              if (!manifest.name || !manifest.start_url || manifest.display !== "standalone" || !Array.isArray(manifest.icons) || manifest.icons.length < 1) {
+                console.error("PWA manifest is missing required install metadata.");
+                process.exit(1);
+              }
+              console.log("PASS PWA manifest JSON and install metadata");
+            });
+          '
+          curl --fail --silent http://127.0.0.1:3000/sw.js >/dev/null
+          echo "PASS service worker asset"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-192.png >/dev/null
+          echo "PASS 192px install icon"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-512.png >/dev/null
+          echo "PASS 512px install icon"
+
+  dependency-security:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh lockfile for patched dependency overrides
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=high
+; then
+            echo "Expected 5 quote authorization assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 15 pgTAP database assertions
         run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
