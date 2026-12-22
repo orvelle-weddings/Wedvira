@@ -7,7 +7,7 @@ const reply = (body: unknown, status: number, origin: string) => new Response(JS
   status, headers: {
     "Content-Type":"application/json", "Cache-Control":"no-store", "Vary":"Origin",
     "Access-Control-Allow-Methods":"POST, OPTIONS",
-    "Access-Control-Allow-Headers":"authorization, apikey, content-type",
+    "Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-supabase-api-version",
     ...(origin && isAllowedOrigin(origin) ? {"Access-Control-Allow-Origin":origin} : {})
   }
 });
