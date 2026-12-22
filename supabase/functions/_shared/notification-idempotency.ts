@@ -11,3 +11,6 @@ export const withUncertainChannel = (payload: Record<string, unknown>, channel: 
     : [];
   return { ...payload, _wedvira_uncertain_channels: [...new Set([...existing, channel])] };
 };
+
+export const getPendingNotificationChannels = (requested: string[], delivered: string[], uncertain: string[]) =>
+  requested.filter((channel) => !delivered.includes(channel) && !uncertain.includes(channel));
