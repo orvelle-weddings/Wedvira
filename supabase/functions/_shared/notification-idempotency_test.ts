@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { notificationIdempotencyKey, isAmbiguousWhatsAppFailure } from "./notification-idempotency.ts";
+import { notificationIdempotencyKey, isAmbiguousWhatsAppFailure, withUncertainChannel } from "./notification-idempotency.ts";
 
 Deno.test("notification idempotency keys are stable per outbox job and channel", () => {
   assertEquals(notificationIdempotencyKey("job-1", "email"), "wedvira-notification/job-1/email");
@@ -9,4 +9,12 @@ Deno.test("notification idempotency keys are stable per outbox job and channel",
 Deno.test("ambiguous WhatsApp transport errors are detectable", () => {
   assertEquals(isAmbiguousWhatsAppFailure(new Error("network timeout")), true);
   assertEquals(isAmbiguousWhatsAppFailure("HTTP 400"), false);
+});
+
+Deno.test("WhatsApp reservation is persisted as an uncertain channel before send", () => {
+  const payload = withUncertainChannel({ name: "test" }, "whatsapp");
+  assertEquals(payload._wedvira_uncertain_channels, ["whatsapp"]);
+  const repeated = withUncertainChannel(payload, "whatsapp");
+  assertEquals(repeated._wedvira_uncertain_channels, ["whatsapp"]);
+  assertEquals(payload.name, "test");
 });
