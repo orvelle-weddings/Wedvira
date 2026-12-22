@@ -95,6 +95,11 @@ Deno.serve(async (req: Request) => {
     const requestedPage = Number(params.get("page") ?? "1");
     const page = Number.isInteger(requestedPage) ? Math.max(requestedPage, 1) : 1;
     const status = params.get("status");
+    const eventType = (params.get("event_type") ?? "").trim().slice(0, 60);
+    const eventDate = (params.get("event_date") ?? "").trim();
+    const cityFilter = (params.get("city") ?? "").trim().slice(0, 120);
+    const budgetMin = params.get("budget_min");
+    const budgetMax = params.get("budget_max");
     const rawSearch = (params.get("search") ?? "").trim().replace(/[^\p{L}\p{N} .@+_-]/gu, "").replace(/\s+/g, " ").slice(0, 100);
     const offset = (page - 1) * limit;
 
@@ -102,6 +107,11 @@ Deno.serve(async (req: Request) => {
       .select("id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,event_details,categories,message,source,status,assigned_to,follow_up_at,internal_notes,consent_to_contact,consent_to_share,converted_at,converted_project_id,converted_enquiry_id,created_at,updated_at", { count: "exact" })
       .eq("organization_id", org.id).order("created_at", { ascending: false }).range(offset, offset + limit - 1);
     if (status && statuses.includes(status)) query = query.eq("status", status);
+    if (eventType) query = query.contains("event_types", [eventType]);
+    if (eventDate && /^\\d{4}-\\d{2}-\\d{2}$/.test(eventDate)) query = query.contains("event_details", [{ date: eventDate }]);
+    if (cityFilter) query = query.ilike("city", "%" + cityFilter.replace(/[\\%_]/g, "") + "%");
+    if (budgetMin && Number.isFinite(Number(budgetMin))) query = query.gte("budget_max", Number(budgetMin));
+    if (budgetMax && Number.isFinite(Number(budgetMax))) query = query.lte("budget_min", Number(budgetMax));
     if (rawSearch) {
       const pattern = "%" + rawSearch + "%";
       query = query.or("full_name.ilike." + pattern + ",phone.ilike." + pattern + ",email.ilike." + pattern + ",city.ilike." + pattern);
