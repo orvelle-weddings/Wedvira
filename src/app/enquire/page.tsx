@@ -63,6 +63,36 @@ export default function EnquiryPage() {
     setEventTypes(current=>[...current,value]);setCustomEvent("");
   }
 
+  async function saveDraft() {
+    setBusy(true);setError("");
+    try {
+      const response=await fetch("/api/customer-enquiry-draft",{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({draft:{full_name:name,phone,email,city,event_types:eventTypes,event_details:eventDetails,guest_count:guests,budget,categories:selected,message}})});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Please sign in to save your enquiry.");
+      setError("Your private enquiry draft has been saved to your account.");
+    } catch(err) { setError(err instanceof Error?err.message:"Unable to save draft."); }
+    finally { setBusy(false); }
+  }
+
+  async function resumeDraft() {
+    setBusy(true);setError("");
+    try {
+      const response=await fetch("/api/customer-enquiry-draft",{method:"GET",cache:"no-store"});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||"Unable to load your saved enquiry.");
+      const draft=result.draft?.draft_data;
+      if(!draft){setError("No saved enquiry draft was found for this account.");return;}
+      setName(String(draft.full_name??""));setPhone(String(draft.phone??""));setEmail(String(draft.email??""));setCity(String(draft.city??""));
+      setEventTypes(Array.isArray(draft.event_types)?draft.event_types.slice(0,20):[]);
+      setEventDetails(draft.event_details&&typeof draft.event_details==="object"?draft.event_details:{});
+      setGuests(String(draft.guest_count??""));setBudget(String(draft.budget??""));
+      setSelected(Array.isArray(draft.categories)?draft.categories:[]);setMessage(String(draft.message??""));
+      setConsent(false);setConsentToShare(false);
+      setError("Saved enquiry restored. Please review it and give fresh consent before submitting.");
+    } catch(err) { setError(err instanceof Error?err.message:"Unable to resume draft."); }
+    finally { setBusy(false); }
+  }
+
   async function submit(e:FormEvent) {
     e.preventDefault();
     if(eventTypes.length===0){setError("Please select at least one function.");return;}
@@ -141,7 +171,8 @@ export default function EnquiryPage() {
         <label style={{position:"absolute",left:"-10000px"}} aria-hidden="true">Leave this field empty<input tabIndex={-1} autoComplete="off" value={website} onChange={e=>setWebsite(e.target.value)}/></label>
         <label style={{display:"flex",alignItems:"flex-start",gap:10}}><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} required style={{width:18,height:18,marginTop:3}}/><span>I agree that WEDVIRA may contact me about this enquiry. My details will only be shared with vendors if I separately agree.</span></label>
         <label style={{display:"flex",alignItems:"flex-start",gap:10}}><input type="checkbox" checked={consentToShare} onChange={e=>setConsentToShare(e.target.checked)} style={{width:18,height:18,marginTop:3}}/><span><strong>Optional:</strong> I agree that WEDVIRA may share the celebration requirements and my contact details with relevant verified vendors so they can contact me with availability and quotes. I can leave this unchecked and still submit my enquiry.</span></label>
-        {error&&<p role="alert" style={{color:"#efb8b8"}}>{error}</p>}
+        <div style={{display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" onClick={saveDraft} disabled={busy}>Save private draft</button><button type="button" onClick={resumeDraft} disabled={busy}>Resume saved draft</button></div>
+        {error&&<p role="status" style={{color:"#efb8b8"}}>{error}</p>}
         <button type="submit" disabled={busy}>{busy?"Sending enquiry…":"Send my enquiry"} <ArrowRight size={16}/></button>
         <small>Your enquiry is subject to verification and vendor availability. Submitting does not confirm a booking.</small>
       </form>
