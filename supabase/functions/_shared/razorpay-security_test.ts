@@ -2,7 +2,7 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { hmacSha256Hex, constantTimeEqual, isCapturedInrPayment, matchesVerifiedCapturedPayment } from "./razorpay-security.ts";
 
 Deno.test("Razorpay webhook HMAC uses SHA-256", async () => {
-  assertEquals(await hmacSha256Hex("key", "The quick brown fox jumps over the lazy dog"), "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175979dbc2d1a3cd8");
+  assertEquals(await hmacSha256Hex("key", "The quick brown fox jumps over the lazy dog"), "f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8");
 });
 Deno.test("signature comparison rejects mismatched lengths and values", () => {
   assertEquals(constantTimeEqual("abc", "abc"), true);
