@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, HeartHandshake } from "lucide-reac
 import { normalizeWeddingCategory, WEDVIRA_CATEGORIES } from "@/lib/wedvira-categories";
 
 const EVENT_OPTIONS = [
-  "Engagement", "Roka", "Pre-wedding", "Haldi", "Mehendi", "Sangeet", "Wedding", "Reception", "Other function",
+  "Engagement", "Roka", "Pre-wedding", "Haldi", "Mehendi", "Sangeet", "Wedding", "Reception", "Birthday", "Anniversary", "Baby shower", "Naming ceremony", "Corporate event", "Party", "Other function",
 ] as const;
 
 const BUDGET_OPTIONS = [
@@ -32,7 +32,8 @@ export default function EnquiryPage() {
   const [email,setEmail]=useState("");
   const [city,setCity]=useState("");
   const [eventTypes,setEventTypes]=useState<string[]>([]);
-  const [eventDates,setEventDates]=useState<Record<string,string>>({});
+  const [eventDetails,setEventDetails]=useState<Record<string,{date:string;start_time:string;end_time:string;city:string;venue:string;guests:string;requirements:string}>>({});
+  const [customEvent,setCustomEvent]=useState("");
   const [guests,setGuests]=useState("");
   const [budget,setBudget]=useState("");
   const [selected,setSelected]=useState<string[]>([]);
@@ -51,7 +52,15 @@ export default function EnquiryPage() {
     setSelected(current=>current.includes(value)?current.filter(x=>x!==value):[...current,value]);
   }
   function toggleEvent(value:string) {
-    setEventTypes(current=>current.includes(value)?current.filter(x=>x!==value):[...current,value]);
+    setEventTypes(current=>current.includes(value)?current.filter(x=>x!==value):current.length>=20?current:[...current,value]);
+  }
+  function updateEvent(value:string,field:keyof (typeof eventDetails)[string],next:string) {
+    setEventDetails(current=>({...current,[value]:{date:"",start_time:"",end_time:"",city:"",venue:"",guests:"",requirements:"",...current[value],[field]:next}}));
+  }
+  function addCustomEvent() {
+    const value=customEvent.trim().slice(0,60);
+    if(!value||eventTypes.length>=20||eventTypes.some(x=>x.toLowerCase()===value.toLowerCase()))return;
+    setEventTypes(current=>[...current,value]);setCustomEvent("");
   }
 
   async function submit(e:FormEvent) {
@@ -59,7 +68,8 @@ export default function EnquiryPage() {
     if(eventTypes.length===0){setError("Please select at least one function.");return;}
     if(!consent){setError("Please allow WEDVIRA to contact you about this enquiry.");return;}
     const chosenBudget=BUDGET_OPTIONS.find(option=>String(option.min)===budget);
-    const schedule=eventTypes.map(type=>`${type}: ${eventDates[type]||"Date to be confirmed"}`).join("\n");
+    const details=eventTypes.map(type=>({name:type,date:eventDetails[type]?.date||null,start_time:eventDetails[type]?.start_time||null,end_time:eventDetails[type]?.end_time||null,city:eventDetails[type]?.city.trim()||city.trim()||null,venue:eventDetails[type]?.venue.trim()||null,guest_count:eventDetails[type]?.guests?Number(eventDetails[type].guests):null,special_requirements:eventDetails[type]?.requirements.trim()||null}));
+    const schedule=details.map(item=>`${item.name}: ${item.date||"Date to be confirmed"}`).join("\n");
     const notes=[vendorContext?`Customer is enquiring about: ${vendorContext}`:"",`Function schedule:\n${schedule}`,message.trim()].filter(Boolean).join("\n\n");
     setBusy(true);setError("");
     try {
@@ -68,8 +78,9 @@ export default function EnquiryPage() {
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
           full_name:name.trim(),phone:phone.trim(),email:email.trim()||null,city:city.trim()||null,
-          event_date:eventDates["Wedding"]||eventTypes.map(type=>eventDates[type]).find(Boolean)||null,
-          guest_count:eventTypes.includes("Wedding")&&guests?Number(guests):null,
+          event_date:details.find(item=>item.name==="Wedding")?.date||details.find(item=>item.date)?.date||null,
+          guest_count:details.find(item=>item.name==="Wedding")?.guest_count??(guests?Number(guests):null),
+          event_details:details,
           budget_min:chosenBudget?.min??null,budget_max:chosenBudget?.max??null,categories:selected,
           event_types:eventTypes,message:notes||null,
           source:"wedvira_mobile_web",coordination_mode:"wedvira_assist",
@@ -105,15 +116,17 @@ export default function EnquiryPage() {
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
             {EVENT_OPTIONS.map(type=><button type="button" key={type} onClick={()=>toggleEvent(type)} aria-pressed={eventTypes.includes(type)} style={{border:"1px solid #a99b86",borderRadius:22,padding:"10px 14px",background:eventTypes.includes(type)?"#e8dfd0":"transparent",color:eventTypes.includes(type)?"#182338":"inherit",fontWeight:eventTypes.includes(type)?700:500}}>{eventTypes.includes(type)?"✓ ":""}{type}</button>)}
           </div>
-        </div>
-
-        {eventTypes.length>0&&<div style={{display:"grid",gap:12}}>
-          <strong>2. Select the date for each function</strong>
-          {EVENT_OPTIONS.filter(type=>eventTypes.includes(type)).map(type=><label key={type}>{type} date<input type="date" value={eventDates[type]||""} onChange={e=>setEventDates(current=>({...current,[type]:e.target.value}))}/></label>)}
-          <small style={{opacity:.75}}>If a date is not fixed yet, leave it blank. You can update it later.</small>
+          <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><input aria-label="Custom function name" maxLength={60} value={customEvent} onChange={e=>setCustomEvent(e.target.value)} placeholder="Add another function" style={{flex:"1 1 180px"}}/><button type="button" onClick={addCustomEvent} disabled={!customEvent.trim()||eventTypes.length>=20}>Add function</button></div>
+          <small style={{opacity:.75}}>Choose up to 20 functions. Custom functions are supported.</small>
         </div>}
 
-        {eventTypes.includes("Wedding")&&<label>3. Expected guests at the wedding<input type="number" min="1" max="100000" value={guests} onChange={e=>setGuests(e.target.value)} placeholder="e.g. 300"/></label>}
+        {eventTypes.length>0&&<div style={{display:"grid",gap:14}}>
+          <strong>2. Details for each function</strong>
+          {eventTypes.map(type=><fieldset key={type} style={{border:"1px solid #a99b86",borderRadius:12,padding:12,display:"grid",gap:10}}><legend style={{fontWeight:700,padding:"0 6px"}}>{type}</legend><label>Date<input type="date" value={eventDetails[type]?.date||""} onChange={e=>updateEvent(type,"date",e.target.value)}/></label><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}><label>Start time (optional)<input type="time" value={eventDetails[type]?.start_time||""} onChange={e=>updateEvent(type,"start_time",e.target.value)}/></label><label>End time (optional)<input type="time" value={eventDetails[type]?.end_time||""} onChange={e=>updateEvent(type,"end_time",e.target.value)}/></label></div><label>City<input maxLength={120} value={eventDetails[type]?.city||""} onChange={e=>updateEvent(type,"city",e.target.value)} placeholder={city||"City"}/></label><label>Venue (optional)<input maxLength={180} value={eventDetails[type]?.venue||""} onChange={e=>updateEvent(type,"venue",e.target.value)} placeholder="Venue name or area"/></label><label>Expected guests (optional)<input type="number" min="1" max="100000" value={eventDetails[type]?.guests||""} onChange={e=>updateEvent(type,"guests",e.target.value)}/></label><label>Special requirements (optional)<textarea rows={2} maxLength={1000} value={eventDetails[type]?.requirements||""} onChange={e=>updateEvent(type,"requirements",e.target.value)} placeholder="Tell us what is needed for this function"/></label><button type="button" onClick={()=>setEventTypes(current=>current.filter(x=>x!==type))} style={{justifySelf:"start"}}>Remove function</button></fieldset>)}
+          <small style={{opacity:.75}}>Dates can be left blank until confirmed. Each function can have its own location, guests and requirements.</small>
+        </div>}
+
+        
 
         <label>4. Approximate total celebration budget
           <select required value={budget} onChange={e=>setBudget(e.target.value)} style={{width:"100%",padding:"13px 14px",border:"1px solid #a99b86",borderRadius:10,background:"#f5f0e7",color:"#182338",fontSize:16}}>
