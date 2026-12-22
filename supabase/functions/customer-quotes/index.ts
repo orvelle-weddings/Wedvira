@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const allowed=new Set(["https://wedvira-preview.vercel.app","https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com"]);
 const preview=/^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/;
-const cors=(origin:string)=>({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type",...(origin&&(allowed.has(origin)||preview.test(origin))?{"Access-Control-Allow-Origin":origin}:{})});
+const cors=(origin:string)=>({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Methods":"GET, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-supabase-api-version",...(origin&&(allowed.has(origin)||preview.test(origin))?{"Access-Control-Allow-Origin":origin}:{})});
 const out=(body:unknown,status:number,origin:string)=>new Response(JSON.stringify(body),{status,headers:cors(origin)});
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("Origin")??"";
