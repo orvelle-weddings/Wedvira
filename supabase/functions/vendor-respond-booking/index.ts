@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isUuid, isVendorBookingDecision } from "../_shared/booking-validation.ts";
 const allowedOrigins=new Set(["https://wedvira-preview.vercel.app","https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-ihowvibcj-jivman09-6872.vercel.app"]);
 const isAllowedOrigin = (origin:string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
 const headers=(origin:string)=>({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Methods":"GET, POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type",...(origin&&isAllowedOrigin(origin)?{"Access-Control-Allow-Origin":origin}:{})});
@@ -32,9 +33,8 @@ Deno.serve(async(req:Request)=>{
   const raw=await req.text();if(raw.length>5000)return reply({error:"Request too large"},413,origin);
   let body:Record<string,unknown>;try{body=JSON.parse(raw);}catch{return reply({error:"Invalid JSON"},400,origin);}
   const bookingId=String(body.booking_id??""),decision=String(body.decision??"");
-  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if(!uuid.test(bookingId))return reply({error:"A valid booking_id is required"},400,origin);
-  if(!["confirm","decline"].includes(decision))return reply({error:"Decision must be confirm or decline"},400,origin);
+  if(!isUuid(bookingId))return reply({error:"A valid booking_id is required"},400,origin);
+  if(!isVendorBookingDecision(decision))return reply({error:"Decision must be confirm or decline"},400,origin);
   const {data,error}=await db.rpc("respond_wedvira_booking",{p_booking_id:bookingId,p_decision:decision,p_vendor_user_id:auth.user.id});
   if(error){const status=error.code==="42501"?403:error.code==="P0002"?404:error.code==="22023"?409:500;if(status===500)console.error("respond-wedvira-booking RPC failed",error);return reply({error:status===500?"Unable to update booking right now":error.message},status,origin)}
   return reply(data,200,origin);
