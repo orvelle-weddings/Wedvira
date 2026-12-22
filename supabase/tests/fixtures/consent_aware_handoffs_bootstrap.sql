@@ -39,19 +39,7 @@ as $
   select nullif(auth.jwt()->>'sub', '')::uuid;
 $;
 
-create function public.is_org_member(target_org uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $
-  select exists (
-    select 1 from public.organization_members m
-    where m.organization_id = target_org and m.user_id = auth.uid()
-  );
-$;
-grant execute on function public.is_org_member(uuid) to authenticated;
+
 
 create table public.organizations (
   id uuid primary key default gen_random_uuid(),
@@ -66,6 +54,20 @@ create table public.organization_members (
   user_id uuid not null references auth.users(id) on delete cascade,
   role text not null
 );
+
+create function public.is_org_member(target_org uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.organization_members m
+    where m.organization_id = target_org and m.user_id = auth.uid()
+  );
+$;
+grant execute on function public.is_org_member(uuid) to authenticated;
 
 create table public.lead_inquiries (
   id uuid primary key default gen_random_uuid(),
