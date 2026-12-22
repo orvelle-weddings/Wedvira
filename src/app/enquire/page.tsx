@@ -55,7 +55,7 @@ export default function EnquiryPage() {
     setEventTypes(current=>current.includes(value)?current.filter(x=>x!==value):current.length>=20?current:[...current,value]);
   }
   function updateEvent(value:string,field:keyof (typeof eventDetails)[string],next:string) {
-    setEventDetails(current=>({...current,[value]:{date:"",start_time:"",end_time:"",city:"",venue:"",guests:"",requirements:"",...current[value],[field]:next}}));
+    setEventDetails(current=>({...current,[value]:{...current[value],[field]:next}}));
   }
   function addCustomEvent() {
     const value=customEvent.trim().slice(0,60);
