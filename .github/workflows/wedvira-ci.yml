@@ -97,7 +97,6 @@ jobs:
         run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
-            < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
           printf '%s\\n' "$output"
           if printf '%s\\n' "$output" | grep -q '^not ok '; then
             echo "One or more pgTAP assertions failed."
