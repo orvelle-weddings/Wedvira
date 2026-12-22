@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
       const payload=(job.payload&&typeof job.payload==="object"&&!Array.isArray(job.payload)?job.payload:{}) as Record<string,unknown>;
       const delivered=Array.isArray(payload._wedvira_delivered_channels)
         ? payload._wedvira_delivered_channels.filter((c:unknown)=>typeof c==="string") as string[] : [];
-      const uncertain=Array.isArray(payload._wedvira_uncertain_channels)
+      let uncertain=Array.isArray(payload._wedvira_uncertain_channels)
         ? payload._wedvira_uncertain_channels.filter((c:unknown)=>typeof c==="string") as string[] : [];
       const pendingChannels=requestedChannels.filter((channel:string)=>!delivered.includes(channel)&&!uncertain.includes(channel));
       const readyChannels=pendingChannels.filter((channel:string)=>
@@ -95,10 +95,19 @@ Deno.serve(async (req: Request) => {
         } catch(e) { errors.push("email: "+String(e).slice(0,250)); }
       }
       if(readyChannels.includes("whatsapp")&&adminPhone&&waToken&&waPhoneId) {
+        // Persist an at-most-once reservation before contacting WhatsApp. If the
+        // worker crashes after provider acceptance (or before the response is
+        // observed), the stale-job retry will not send this channel again.
+        uncertain=[...new Set([...uncertain,"whatsapp"])];
+        const {error:reserveErr}=await db.from("notification_outbox")
+          .update({payload:{...payload,_wedvira_uncertain_channels:uncertain}})
+          .eq("id",job.id).eq("status","processing");
+        if(reserveErr) throw reserveErr;
         attempted++;
         try {
           const res=await fetch("https://graph.facebook.com/v21.0/"+encodeURIComponent(waPhoneId)+"/messages",{method:"POST",headers:{"Authorization":"Bearer "+waToken,"Content-Type":"application/json"},body:JSON.stringify({messaging_product:"whatsapp",recipient_type:"individual",to:adminPhone,type:"text",text:{preview_url:false,body:message}})});
           if(!res.ok) throw new Error("WhatsApp HTTP "+res.status);
+          uncertain=uncertain.filter((channel:string)=>channel!=="whatsapp");
           newlyDelivered.push("whatsapp");
         } catch(e) { newlyUncertain.push("whatsapp"); errors.push("whatsapp delivery outcome is uncertain; automatic retry suppressed: "+String(e).slice(0,200)); }
       }
