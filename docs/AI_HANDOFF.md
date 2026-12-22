@@ -94,7 +94,7 @@ At the end:
 - lead-source-webhook also inserts into public.lead_inquiries and updates public.lead_source_events.
 - vendor-submit-quote reads public.enquiries and public.enquiry_vendor_matches, and writes public.quotes using enquiry_id.
 - Live database inventory confirms both table pairs exist separately: lead_inquiries / lead_vendor_matches and enquiries / enquiry_vendor_matches. The tables have different columns and different relationship models.
-- Current counts: 4 lead_inquiries; 0 lead_source_events; 0 quotes; 0 bookings; 1 vendor_profile. Both LeadSetu and NeoDove integration records have null last_received_at.
+- Current counts at the previous inventory checkpoint: 4 lead_inquiries; 0 lead_source_events; 0 quotes; 0 bookings; 1 vendor_profile. Retired external integration rows have since been deleted.
 - This is a verified pipeline mismatch in the currently inspected source: the public enquiry endpoint's lead records/matches are not directly the records queried by vendor-submit-quote. A bridge, migration or unified workflow may exist elsewhere, so do not patch by assumption. Inspect admin-leads, vendor-portal, match-wedding-lead, customer-wedding and database RPC definitions to determine the intended canonical pipeline and safe migration.
 - No writes to business data, no schema changes, no edge function deployments and no live customer/vendor messages were performed during this finding.
 - Next exact task: map all read/write paths for both table families and their RPCs, choose one canonical pipeline, prepare a backward-compatible migration/adapter and test it with isolated synthetic records before any production rollout.
