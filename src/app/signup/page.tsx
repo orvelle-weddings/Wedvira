@@ -41,7 +41,7 @@ export default function SignupPage() {
   return <main className="auth-shell">
     <a href="/" className="back-link"><ArrowLeft size={16}/> Back to WEDVIRA</a>
     <section className="auth-card">
-      <div className="brand"><span className="brand-mark">W</span><span>WEDVIRA<small>YOUR WEDDING, WELL PLANNED</small></span></div>
+      <a href="/" className="brand" aria-label="WEDVIRA home"><img className="brand-logo" src="/images/wedvira-official-logo.svg" alt="WEDVIRA official logo" /><span>WEDVIRA<small>YOUR WEDDING, WELL PLANNED</small></span></a>
       <div className="eyebrow">CREATE YOUR ACCOUNT</div>
       <h1>Begin your<br/><em>story here.</em></h1>
       {success ? <>
