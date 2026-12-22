@@ -74,6 +74,22 @@ jobs:
             exit 1
           fi
 
+      - name: Apply customer enquiry drafts RLS migration to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261223120000_customer_enquiry_drafts_rls.sql
+
+      - name: Run customer enquiry draft RLS assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261223120000_customer_enquiry_drafts_rls_test.sql)
+          echo "$output"
+          echo "$output" | grep -q '1..6'
+          if echo "$output" | grep -Eiq 'not ok|Looks like you failed'; then
+            echo "Customer enquiry draft RLS assertions failed."
+            exit 1
+          fi
+
       - name: Apply consent-aware handoff migration to isolated database
         run: |
           docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
