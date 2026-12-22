@@ -32,10 +32,7 @@ export default function EnquiryPage() {
     if(!consent){setError("Please allow WEDVIRA to contact you about this enquiry.");return;}
     setBusy(true);setError("");
     try {
-      const supabaseUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const supabaseKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY??process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if(!supabaseUrl||!supabaseKey) throw new Error("WEDVIRA enquiry service is not configured. Please try again later.");
-      const intakeUrl=new URL("/functions/v1/public-lead-intake",supabaseUrl).toString();
+      const intakeUrl="/api/public-lead-intake";
       const response=await fetch(intakeUrl,{
         method:"POST",
         headers:{"Content-Type":"application/json","apikey":supabaseKey},
