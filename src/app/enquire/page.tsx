@@ -22,6 +22,7 @@ export default function EnquiryPage() {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [success,setSuccess]=useState(false);
+  const [enquiryId,setEnquiryId]=useState("");
 
   function toggleCategory(value:string) {
     setSelected(current=>current.includes(value)?current.filter(x=>x!==value):[...current,value]);
@@ -47,13 +48,14 @@ export default function EnquiryPage() {
       });
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||"We couldn't send your enquiry. Please try again.");
+      if(typeof result.enquiry_id==="string")setEnquiryId(result.enquiry_id);
       setSuccess(true);
     } catch(err) {
       setError(err instanceof Error?err.message:"Something went wrong. Please try again.");
     } finally {setBusy(false);}
   }
 
-  if(success) return <main className="workspace"><header><a href="/" className="back-link"><ArrowLeft size={15}/> WEDVIRA</a></header><section><div className="workspace-card"><CheckCircle2 size={34}/><div className="eyebrow">ENQUIRY RECEIVED</div><h1>We’ll help you find<br/><em>your wedding team.</em></h1><p>Your enquiry has been submitted. Our team can review your requirements and match suitable verified professionals.</p><a className="join-button" href="/">Back to WEDVIRA <ArrowRight size={16}/></a></div></section></main>;
+  if(success) return <main className="workspace"><header><a href="/" className="back-link"><ArrowLeft size={15}/> WEDVIRA</a></header><section><div className="workspace-card"><CheckCircle2 size={34}/><div className="eyebrow">ENQUIRY RECEIVED</div><h1>We’ll help you find<br/><em>your wedding team.</em></h1><p>Your enquiry has been submitted. Our team can review your requirements and match suitable verified professionals.</p>{enquiryId&&<p className="eyebrow">YOUR ENQUIRY REFERENCE: WED-{enquiryId.slice(0,8).toUpperCase()}</p>}<p>You can quote this reference when contacting WEDVIRA about your request.</p><a className="join-button" href="/">Back to WEDVIRA <ArrowRight size={16}/></a></div></section></main>;
 
   return <main className="workspace">
     <header><a href="/" className="back-link"><ArrowLeft size={15}/> WEDVIRA</a><a href="/vendors">Explore vendors</a></header>
