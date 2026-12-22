@@ -5,7 +5,7 @@ import { getSupabase } from "@/lib/supabase";
 
 type Enquiry = { enquiry_id:string; status:string; assigned_at:string; enquiries:{id:string;subject:string;message:string;categories:string[];status:string;created_at:string;wedding_projects:{title:string;event_date:string|null;city:string|null;guest_count:number|null;budget_min:number|null;budget_max:number|null;currency:string}} };
 type Quote = { id:string; enquiry_id:string; version:number; amount:number; currency:string; status:string; valid_until:string|null; created_at:string };
-type SharedLead = { id:string; full_name:string; phone:string; email:string|null; city:string|null; event_date:string|null; guest_count:number|null; budget_min:number|null; budget_max:number|null; currency_code:string; categories:string[]; message:string|null; created_at:string };
+type SharedLead = { id:string; full_name:string; phone:string; email:string|null; city:string|null; event_date:string|null; guest_count:number|null; budget_min:number|null; budget_max:number|null; currency_code:string; categories:string[]; message:string|null; event_details?:{name:string;date:string|null;start_time?:string|null;end_time?:string|null;city?:string|null;venue?:string|null;guest_count?:number|null;special_requirements?:string|null}[]; created_at:string };
 export default function VendorInboxPage(){
  const [rows,setRows]=useState<Enquiry[]>([]),[quotes,setQuotes]=useState<Quote[]>([]),[sharedLeads,setSharedLeads]=useState<SharedLead[]>([]);
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -57,6 +57,7 @@ export default function VendorInboxPage(){
     <div><div className="eyebrow">{lead.city||"Wedding enquiry"} · {new Date(lead.created_at).toLocaleDateString("en-IN")}</div><h2 style={{margin:"5px 0"}}>{lead.full_name}</h2></div>
     <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:13}}><span>Phone: <a href={"tel:"+lead.phone}>{lead.phone}</a></span>{lead.email&&<span>Email: <a href={"mailto:"+lead.email}>{lead.email}</a></span>}</div>
     <div style={{display:"flex",gap:14,flexWrap:"wrap",fontSize:13,opacity:.85}}>{lead.event_date&&<span>Event: {lead.event_date}</span>}{lead.guest_count&&<span>Guests: {lead.guest_count}</span>}{lead.budget_min!=null&&<span>Budget: {money(Number(lead.budget_min))} – {money(Number(lead.budget_max??lead.budget_min))}</span>}</div>
+    {lead.event_details?.length>0&&<div style={{display:"grid",gap:7}}><b style={{fontSize:13}}>Function schedule</b>{lead.event_details.map((event,index)=><div key={`${event.name}-${index}`} style={{fontSize:13,padding:"8px 10px",border:"1px solid var(--line,#aaa)",borderRadius:8}}><b>{event.name}</b><div>{[event.date,event.start_time&&event.end_time?`${event.start_time}–${event.end_time}`:event.start_time||event.end_time,event.city,event.venue,event.guest_count?`${event.guest_count} guests`:null].filter(Boolean).join(" · ")}</div>{event.special_requirements&&<div>{event.special_requirements}</div>}</div>)}</div>}
     {lead.categories?.length>0&&<p style={{fontSize:13,margin:0}}>Services: {lead.categories.join(", ")}</p>}
     {lead.message&&<p style={{whiteSpace:"pre-wrap",fontSize:13,margin:0}}>{lead.message}</p>}
    </article>)}
