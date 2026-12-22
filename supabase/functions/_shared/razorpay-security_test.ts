@@ -21,3 +21,14 @@ Deno.test("verified captured payment must match exact order, amount and currency
   assertEquals(matchesVerifiedCapturedPayment({ ...valid, order_id: "order_2" }, "pay_1", "order_1", 10000), false);
   assertEquals(matchesVerifiedCapturedPayment({ ...valid, captured: false }, "pay_1", "order_1", 10000), false);
 });
+
+Deno.test("Razorpay captured payment rejects non-integer amounts and missing identifiers", () => {
+  assertEquals(isCapturedInrPayment({ id: "pay_1", order_id: "order_1", amount: 100.5, currency: "INR" }), false);
+  assertEquals(isCapturedInrPayment({ order_id: "order_1", amount: 100, currency: "INR" }), false);
+  assertEquals(isCapturedInrPayment({ id: "pay_1", order_id: "order_1", amount: 100, currency: "USD" }), false);
+});
+Deno.test("Razorpay verification rejects mismatched payment ID and non-captured status", () => {
+  const valid = { id: "pay_1", order_id: "order_1", status: "captured", amount: 10000, currency: "INR", captured: true };
+  assertEquals(matchesVerifiedCapturedPayment(valid, "pay_other", "order_1", 10000), false);
+  assertEquals(matchesVerifiedCapturedPayment({ ...valid, status: "authorized" }, "pay_1", "order_1", 10000), false);
+});
