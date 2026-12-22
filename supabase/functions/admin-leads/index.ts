@@ -99,7 +99,7 @@ Deno.serve(async (req: Request) => {
     const offset = (page - 1) * limit;
 
     let query = admin.from("lead_inquiries")
-      .select("id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,categories,message,source,status,assigned_to,follow_up_at,internal_notes,consent_to_contact,consent_to_share,converted_at,converted_project_id,converted_enquiry_id,created_at,updated_at", { count: "exact" })
+      .select("id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,event_details,categories,message,source,status,assigned_to,follow_up_at,internal_notes,consent_to_contact,consent_to_share,converted_at,converted_project_id,converted_enquiry_id,created_at,updated_at", { count: "exact" })
       .eq("organization_id", org.id).order("created_at", { ascending: false }).range(offset, offset + limit - 1);
     if (status && statuses.includes(status)) query = query.eq("status", status);
     if (rawSearch) {
