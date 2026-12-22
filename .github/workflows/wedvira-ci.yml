@@ -88,8 +88,15 @@ jobs:
             exit 1
           fi
           passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
-          if [ "$passed" -ne 5 ] || ! printf '%s\\n' "$output" | grep -q '^1..5
+          if [ "$passed" -ne 5 ] || ! printf '%s\\n' "$output" | grep -q "1..5"; then
+            echo "Expected 5 quote authorization assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 15 pgTAP database assertions
+        run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
             < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
           printf '%s\\n' "$output"
           if printf '%s\\n' "$output" | grep -q '^not ok '; then
