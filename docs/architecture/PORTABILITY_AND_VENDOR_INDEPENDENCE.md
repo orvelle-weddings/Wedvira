@@ -25,7 +25,6 @@ Absolute zero-dependency operation is not realistic for a public internet produc
 | Web hosting | Vercel | Keep the app standard Next.js/Node-compatible. Avoid Vercel-only runtime features for core business logic. Keep deployment scripts and environment-variable inventory in Git. Maintain a documented alternate Node/container deployment target. |
 | Database and API | Supabase (Postgres + Edge Functions + Auth) | Postgres is the system of record. Keep schema in SQL migrations. Keep Edge Functions portable Deno/HTTP handlers. Maintain scheduled encrypted logical backups and a tested restore to a clean PostgreSQL instance. Abstract Auth behind app-owned session/user interfaces; keep user identity mapping in our database. |
 | Source control | GitHub | GitHub is a host, not the only copy. Keep local/independent Git mirror and periodic repository archive. |
-| Lead providers | LeadSetu, NeoDove | Direct HTTPS webhooks into WEDVIRA-owned API. Normalize provider payloads in adapters. Store provider event ID and original safe metadata; never store secrets in Git. Manual CSV import remains a fallback. |
 | Payments | Payment gateway(s), currently Razorpay integration planned/implemented | Use a provider adapter and WEDVIRA payment ledger. Store our own order/payment IDs, gateway references, status history, and signed webhook audit. Never treat gateway dashboard as the only transaction record. Keep manual reconciliation/export. Gateway switching still requires customer re-authorization/token migration where legally/provider-permitted. |
 | Messaging | WhatsApp Business / Meta (planned) | Messaging is an external channel, not the source of truth. Store templates, consent, message intents and delivery states in WEDVIRA. Keep email/SMS/in-app/manual follow-up fallbacks. WhatsApp policy, template approval and account access remain external dependencies. |
 | Maps/geocoding | External map provider when enabled | Store canonical addresses and coordinates, not only provider place IDs. Provide manual location entry and a provider adapter. |
@@ -67,9 +66,6 @@ Absolute zero-dependency operation is not realistic for a public internet produc
 
 ## Current known risks / next actions
 
-- LeadSetu and NeoDove are configured in the WEDVIRA integration registry, but neither has delivered a successful real test event yet. Do not mark integrations production-verified until real events and duplicate replay tests pass.
-- LeadSetu direct HMAC verification has been added to the WEDVIRA webhook. The matching shared signing secret must be configured in Supabase Edge Function secrets before provider tests.
-- NeoDove direct webhook should send the WEDVIRA integration key in the configured custom header. Verify actual account supports and sends the header.
 - Vercel Hobby deployment quota previously blocked production deployment. Keep deployment provider replaceable; do not create another account/project to evade quotas.
 - The current Supabase project is the live database. Establish an independent backup and perform a restore drill before major customer acquisition.
 - Audit every existing Supabase Edge Function for portable dependencies and every schema migration for source-control parity.
