@@ -168,3 +168,10 @@ Official references:
 The earlier Step 2 command using `supabase db dump --schema auth,storage` was too broad and was not a dependable guarantee of capturing the customizations. It has been replaced with direct read-only catalog exports of custom policies and non-internal triggers/functions on `auth` and `storage`. These exports can include sensitive founder provisioning code; encrypt them immediately and keep them outside Git. This is documentation only: no production SQL was run and no database, Auth, Storage, or provider configuration was changed.
 
 The current official Supabase restore guide confirms that the standard platform dump includes database schema/data, RLS policies, functions, triggers and Auth user data, while Storage object bytes and service configuration require separate handling. See the official restore guide and CLI documentation linked above.
+
+## Development verification update (2026-12-22)
+
+- GitHub Actions WEDVIRA CI run #150 completed successfully on commit `0a83e439ba1e2c62145d3002e5b28fa5e65f17e4`. Verified jobs include Edge Function consent tests, TypeScript, Next.js production build, portable Docker image build and Docker runtime HTTP smoke test.
+- The development branch includes same-origin validation for login and auth-callback redirect targets, including rejection of protocol-relative and backslash-based targets. This is code-level and CI verification, not a real-user magic-link acceptance test.
+- Vercel returned no preview deployment for this exact commit/branch at the time of this check. Production was not deployed or modified.
+- The database backup and isolated restore gaps listed above remain open. No new database backup or restore is claimed by this update.
