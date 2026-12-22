@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(11);
 
 insert into auth.users(id) values
  ('52000000-0000-4000-8000-000000000011'),
@@ -28,10 +28,20 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"52000000-0000-4000-8000-000000000011","role":"authenticated"}',true);
 insert into public.customer_enquiry_drafts(customer_id,draft_data)
 values ('52000000-0000-4000-8000-000000000011','{"event_types":["Haldi","Wedding"]}'::jsonb);
-select is((select count(*)::integer from public.customer_enquiry_drafts),1,'customer can see only own draft');
+select is((select count(*)::integer from public.customer_enquiry_drafts),1,'customer A can resume own saved draft');
+update public.customer_enquiry_drafts
+set draft_data = draft_data || '{"resume_marker":"customer-a-resumed"}'::jsonb
+where customer_id='52000000-0000-4000-8000-000000000011';
+select is((select draft_data->>'resume_marker' from public.customer_enquiry_drafts where customer_id='52000000-0000-4000-8000-000000000011'),'customer-a-resumed','customer A can update own resumed draft');
 
 select set_config('request.jwt.claims','{"sub":"52000000-0000-4000-8000-000000000012","role":"authenticated"}',true);
-select is((select count(*)::integer from public.customer_enquiry_drafts),0,'another customer cannot see the draft');
+select is((select count(*)::integer from public.customer_enquiry_drafts),0,'customer B cannot read customer A draft');
+select is((with changed as (
+  update public.customer_enquiry_drafts
+  set draft_data='{"cross_account_overwrite":true}'::jsonb
+  where customer_id='52000000-0000-4000-8000-000000000011'
+  returning 1
+) select count(*)::integer from changed),0,'customer B cannot overwrite customer A draft');
 
 select set_config('request.jwt.claims','{"sub":"52000000-0000-4000-8000-000000000013","role":"authenticated"}',true);
 select is((select count(*)::integer from public.customer_enquiry_drafts),0,'real vendor organization member cannot read customer draft');
