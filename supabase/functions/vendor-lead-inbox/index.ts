@@ -43,7 +43,7 @@ Deno.serve(async (req: Request) => {
     // one PostgREST statement. This avoids a stale multi-query authorization
     // window if consent is withdrawn or the vendor is unpublished mid-request.
     const {data:handoffs,error:handoffError}=await db.from("lead_vendor_handoffs")
-      .select("id,lead_id,status,created_at,lead_inquiries!inner(id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,currency_code,categories,message,created_at,consent_to_share),vendor_profiles!inner(id,verification_status,is_published,organizations!inner(organization_type,status))")
+      .select("id,lead_id,status,created_at,lead_inquiries!inner(id,full_name,phone,email,city,event_date,guest_count,budget_min,budget_max,currency_code,categories,message,event_details,created_at,consent_to_share),vendor_profiles!inner(id,verification_status,is_published,organizations!inner(organization_type,status))")
       .eq("vendor_id",vendor.id).eq("status","active")
       .eq("lead_inquiries.consent_to_share",true)
       .eq("vendor_profiles.verification_status","verified").eq("vendor_profiles.is_published",true)
