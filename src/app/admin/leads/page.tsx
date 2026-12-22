@@ -51,6 +51,11 @@ export default function AdminLeadsPage() {
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
+  const [eventTypeFilter, setEventTypeFilter] = useState("");
+  const [eventDateFilter, setEventDateFilter] = useState("");
+  const [cityFilter, setCityFilter] = useState("");
+  const [budgetMinFilter, setBudgetMinFilter] = useState("");
+  const [budgetMaxFilter, setBudgetMaxFilter] = useState("");
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -78,7 +83,8 @@ export default function AdminLeadsPage() {
         window.location.href = "/login?next=/admin/leads";
         return;
       }
-      const endpoint = "admin-leads?page=" + page + "&limit=25&status=" + encodeURIComponent(status === "all" ? "" : status) + "&search=" + encodeURIComponent(search);
+      const params = new URLSearchParams({ page: String(page), limit: "25", status: status === "all" ? "" : status, search, event_type: eventTypeFilter, event_date: eventDateFilter, city: cityFilter, budget_min: budgetMinFilter, budget_max: budgetMaxFilter });
+      const endpoint = "admin-leads?" + params.toString();
       const { data, error } = await db.functions.invoke(endpoint, { method: "GET" });
       if (error) throw new Error(error.message || "Unable to load CRM. Your account may not have admin access.");
       if (!data?.ok) throw new Error(data?.error || "Unable to load CRM.");
@@ -93,7 +99,7 @@ export default function AdminLeadsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, status, search]);
+  }, [page, status, search, eventTypeFilter, eventDateFilter, cityFilter, budgetMinFilter, budgetMaxFilter]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -244,6 +250,11 @@ export default function AdminLeadsPage() {
           <select aria-label="Filter by status" value={status} onChange={e => { setPage(1); setStatus(e.target.value); }} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px", background: "white", color: "#25334a" }}>
             <option value="all">All statuses</option><option value="new">New</option><option value="contacted">Contacted</option><option value="qualified">Qualified</option><option value="closed">Closed</option><option value="spam">Spam</option>
           </select>
+          <input aria-label="Filter by event type" placeholder="Event type (e.g. Haldi)" value={eventTypeFilter} onChange={e => { setPage(1); setEventTypeFilter(e.target.value); }} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px", minWidth: 150 }}/>
+          <input aria-label="Filter by individual event date" type="date" value={eventDateFilter} onChange={e => { setPage(1); setEventDateFilter(e.target.value); }} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px" }}/>
+          <input aria-label="Filter by city" placeholder="City" value={cityFilter} onChange={e => { setPage(1); setCityFilter(e.target.value); }} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px", width: 120 }}/>
+          <input aria-label="Minimum budget ₹" type="number" min="0" placeholder="Budget min ₹" value={budgetMinFilter} onChange={e => { setPage(1); setBudgetMinFilter(e.target.value); }} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px", width: 125 }}/>
+          <input aria-label="Maximum budget ₹" type="number" min="0" placeholder="Budget max ₹" value={budgetMaxFilter} onChange={e => { setPage(1); setBudgetMaxFilter(e.target.value); }} style={{ border: "1px solid #dce1e8", borderRadius: 9, padding: "11px 12px", width: 125 }}/>
         </div>
         <div style={{ marginTop: 13, color: "#68758a", fontSize: 13 }}>{loading ? "Loading…" : `${visible.length} shown · ${summary.total.toLocaleString("en-IN")} total enquiries · Page ${page} of ${totalPages}`}</div>
       </section>
