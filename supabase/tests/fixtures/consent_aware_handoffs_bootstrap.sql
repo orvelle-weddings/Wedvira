@@ -35,9 +35,9 @@ create function auth.uid()
 returns uuid
 language sql
 stable
-as $
+as $uid$
   select nullif(auth.jwt()->>'sub', '')::uuid;
-$;
+$uid$;
 
 
 
@@ -61,12 +61,12 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $membership$
   select exists (
     select 1 from public.organization_members m
     where m.organization_id = target_org and m.user_id = auth.uid()
   );
-$;
+$membership$;
 grant execute on function public.is_org_member(uuid) to authenticated;
 
 create table public.lead_inquiries (
