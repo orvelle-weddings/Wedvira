@@ -76,23 +76,22 @@ export default function MyWeddings() {
     e.preventDefault();
     if (!db || !userId) return;
     setLoading(true); setError("");
-    const { data, error: e1 } = await db.from("wedding_projects").insert({
-      customer_id: userId, title: title.trim() || "Our Wedding", event_date: date || null,
-      city: city.trim() || null, guest_count: guests ? Number(guests) : null,
-      budget_max: budget ? Number(budget) : null, status: "planning",
-    } as never).select("*").single();
-    if (e1 || !data) { setError(e1?.message || "Could not create your wedding."); setLoading(false); return; }
-    const createdProject = data as unknown as Project;
-    const rows = starterTasks.map(([taskTitle, category]) => ({
-      wedding_project_id: createdProject.id, title: taskTitle, category, created_by: userId, status: "todo",
-    }));
-    const { error: taskError } = await db.from("wedding_tasks").insert(rows as never);
-    const project = createdProject;
-    setProjects(current => [project, ...current]);
-    setSelected(project.id);
+    const { data: projectId, error: createError } = await db.rpc("create_wedding_project_with_checklist", {
+      p_title: title.trim() || "Our Wedding",
+      p_event_date: date || null,
+      p_city: city.trim() || null,
+      p_guest_count: guests ? Number(guests) : null,
+      p_budget_max: budget ? Number(budget) : null,
+    } as never);
+    if (createError || !projectId) {
+      setError(createError?.message || "Could not create your wedding and checklist.");
+      setLoading(false);
+      return;
+    }
+    await loadProjects(userId);
+    setSelected(projectId as string);
     setShowCreate(false);
     setLoading(false);
-    if (taskError) setError("Wedding created. Your starter checklist could not be added: " + taskError.message);
   }
 
   async function addTask(e: React.FormEvent) {
