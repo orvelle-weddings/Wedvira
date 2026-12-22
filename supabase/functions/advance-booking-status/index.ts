@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isUuid, isBookingAction } from "../_shared/booking-validation.ts";
 const allowedOrigins=new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com","https://wedvira-ihowvibcj-jivman09-6872.vercel.app"]);
 const isAllowedOrigin = (origin:string) => allowedOrigins.has(origin) || /^https:\/\/wedvira-[a-z0-9-]+-jivman09-6872\.vercel\.app$/.test(origin);
-const headers=(origin:string)=>({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type",...(origin&&isAllowedOrigin(origin)?{"Access-Control-Allow-Origin":origin}:{})});
+const headers=(origin:string)=>({"Content-Type":"application/json","Cache-Control":"no-store","Vary":"Origin","Access-Control-Allow-Methods":"POST, OPTIONS","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info, x-supabase-api-version",...(origin&&isAllowedOrigin(origin)?{"Access-Control-Allow-Origin":origin}:{})});
 const reply=(body:unknown,status:number,origin:string)=>new Response(JSON.stringify(body),{status,headers:headers(origin)});
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("Origin")??"";
