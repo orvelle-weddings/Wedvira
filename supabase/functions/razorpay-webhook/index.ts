@@ -1,17 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { hmacSha256Hex, constantTimeEqual, isCapturedInrPayment, matchesVerifiedCapturedPayment } from "../_shared/razorpay-security.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
-const sign = async (secret: string, message: string) => {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  return hex(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
-};
-const safeEqual = (a: string, b: string) => {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-};
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -24,8 +14,8 @@ Deno.serve(async (req: Request) => {
 
   const raw = await req.text();
   const signature = req.headers.get("x-razorpay-signature") ?? "";
-  const expected = await sign(webhookSecret, raw);
-  if (!safeEqual(signature, expected)) return json({ error: "Invalid signature" }, 401);
+  const expected = await hmacSha256Hex(webhookSecret, raw);
+  if (!constantTimeEqual(signature, expected)) return json({ error: "Invalid signature" }, 401);
 
   let event: any;
   try { event = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
@@ -35,7 +25,7 @@ Deno.serve(async (req: Request) => {
   const orderId = payment?.order_id;
   const paymentId = payment?.id;
   const amountPaise = payment?.amount;
-  if (!orderId || !paymentId || !Number.isInteger(amountPaise) || payment?.currency !== "INR") {
+  if (!isCapturedInrPayment(payment)) {
     return json({ error: "Incomplete or unsupported payment payload" }, 400);
   }
 
@@ -50,9 +40,7 @@ Deno.serve(async (req: Request) => {
   const auth = "Basic " + btoa(`${keyId}:${keySecret}`);
   const paymentResp = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, { headers: { Authorization: auth } });
   const verifiedPayment = await paymentResp.json();
-  if (!paymentResp.ok || verifiedPayment.id !== paymentId || verifiedPayment.order_id !== orderId ||
-      verifiedPayment.status !== "captured" || verifiedPayment.amount !== amountPaise ||
-      verifiedPayment.currency !== "INR" || verifiedPayment.captured !== true) {
+  if (!paymentResp.ok || !matchesVerifiedCapturedPayment(verifiedPayment, paymentId, orderId, amountPaise)) {
     return json({ error: "Razorpay payment verification failed" }, 400);
   }
 
