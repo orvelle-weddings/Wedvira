@@ -154,4 +154,26 @@ create table public.vendor_services (
   is_active boolean not null default true
 );
 
+
+-- Minimal quotes table/policy fixture for the quote-write authorization contract.
+create table public.quotes (
+  id uuid primary key default gen_random_uuid(),
+  enquiry_id uuid not null,
+  vendor_id uuid not null,
+  version integer not null default 1,
+  amount numeric not null,
+  currency char(3) not null default 'INR',
+  scope jsonb not null default '{}'::jsonb,
+  exclusions text,
+  valid_until date,
+  status text not null default 'draft',
+  created_by uuid,
+  created_at timestamptz not null default now()
+);
+alter table public.quotes enable row level security;
+grant select, insert on public.quotes to authenticated;
+grant all privileges on public.quotes to service_role;
+create policy quotes_vendor_insert on public.quotes
+  for insert to authenticated with check (true);
+
 grant all privileges on all tables in schema public to service_role;
