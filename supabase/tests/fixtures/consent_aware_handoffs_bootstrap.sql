@@ -35,9 +35,23 @@ create function auth.uid()
 returns uuid
 language sql
 stable
-as $$
+as $
   select nullif(auth.jwt()->>'sub', '')::uuid;
-$$;
+$;
+
+create function public.is_org_member(target_org uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1 from public.organization_members m
+    where m.organization_id = target_org and m.user_id = auth.uid()
+  );
+$;
+grant execute on function public.is_org_member(uuid) to authenticated;
 
 create table public.organizations (
   id uuid primary key default gen_random_uuid(),
@@ -145,6 +159,17 @@ create table public.enquiry_vendor_matches (
   assigned_at timestamptz not null default now(),
   unique (enquiry_id, vendor_id)
 );
+
+create table public.bookings (
+  id uuid primary key default gen_random_uuid(),
+  customer_id uuid not null references auth.users(id),
+  vendor_id uuid not null references public.vendor_profiles(id)
+);
+create table public.booking_events (
+  id uuid primary key default gen_random_uuid(),
+  booking_id uuid not null references public.bookings(id)
+);
+grant select on public.bookings, public.booking_events, public.vendor_profiles to authenticated;
 
 create table public.vendor_services (
   id uuid primary key default gen_random_uuid(),
