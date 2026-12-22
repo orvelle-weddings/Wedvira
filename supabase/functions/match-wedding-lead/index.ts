@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "You do not have permission to match leads" }, 403, origin);
 
     const { data: lead, error: leadErr } = await db.from("lead_inquiries")
-      .select("id,organization_id,city,country_code,currency_code,event_date,budget_min,budget_max,categories,consent_to_share")
+      .select("id,organization_id,city,country_code,currency_code,event_date,event_details,budget_min,budget_max,categories,consent_to_share")
       .eq("id", leadId).eq("organization_id", org.id).maybeSingle();
     if (leadErr) throw leadErr;
     if (!lead) return json({ error: "Lead not found" }, 404, origin);
@@ -85,6 +85,9 @@ Deno.serve(async (req: Request) => {
     if (vendorErr) throw vendorErr;
 
     const requested = normalizeWeddingCategories(lead.categories ?? []);
+    const eventDetails = Array.isArray(lead.event_details) ? lead.event_details.slice(0, 20) : [];
+    const eventCities = [...new Set(eventDetails.map((event: any) => norm(event?.city)).filter(Boolean))];
+    const eventSchedule = eventDetails.map((event: any) => ({ name: String(event?.name ?? "").slice(0, 60), date: event?.date ?? null, city: event?.city ?? lead.city ?? null }));
     const city = norm(lead.city);
     const budgetMin = lead.budget_min == null ? null : Number(lead.budget_min);
     const budgetMax = lead.budget_max == null ? null : Number(lead.budget_max);
@@ -97,7 +100,9 @@ Deno.serve(async (req: Request) => {
       const orgData = Array.isArray(v.organizations) ? v.organizations[0] : v.organizations;
       const areas = (orgData?.service_areas ?? []).map(norm);
       const vendorCity = norm(orgData?.service_city);
-      const locationHit = !!city && (vendorCity === city || areas.includes(city));
+      const requestedCities = [...new Set([city, ...eventCities].filter(Boolean))];
+      const matchedCities = requestedCities.filter((requestedCity: string) => vendorCity === requestedCity || areas.includes(requestedCity));
+      const locationHit = matchedCities.length > 0;
       const locationScore = locationHit ? 30 : 0;
       const prices = [v.starting_price, ...services.map((s: any) => s.price_from)].filter((x: any) => x != null).map(Number);
       const sameCurrency = norm(v.currency || services[0]?.currency || "INR") === currency;
@@ -109,6 +114,8 @@ Deno.serve(async (req: Request) => {
       const reasons = {
         matching_categories: categoryHits,
         location_match: locationHit,
+        matched_cities: matchedCities,
+        event_schedule: eventSchedule,
         budget_match: budgetScore === 20 ? "within_range" : budgetScore === 8 ? "price_unknown" : budgetScore === 5 ? "currency_mismatch" : "outside_range",
         date_availability: "needs_confirmation"
       };
@@ -135,7 +142,7 @@ Deno.serve(async (req: Request) => {
       description: "Automatic vendor matching completed",
       metadata: { matched_vendors: saved?.length ?? 0 }
     });
-    return json({ ok: true, lead_id: lead.id, matched_count: saved?.length ?? 0, matches: saved ?? [], note: "Date availability requires vendor confirmation. Customer details are not sent to vendors by this matching step." }, 200, origin);
+    return json({ ok: true, lead_id: lead.id, matched_count: saved?.length ?? 0, matches: saved ?? [], note: "Every event date and location is included as matching context. Date availability requires explicit vendor confirmation; customer details are not sent to vendors by this matching step." }, 200, origin);
   } catch (e) {
     console.error("match-wedding-lead failed", e);
     return json({ error: "Unable to match vendors right now" }, 500, origin);
