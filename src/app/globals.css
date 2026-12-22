@@ -141,3 +141,6 @@ footer .brand{color:#f3f6fb}
  .workspace section{max-width:760px;margin-top:58px}
  .workspace h1{font-size:clamp(44px,6vw,54px)}
 }
+
+/* Keep the decorative note from covering the wedding artwork on narrow screens. */
+@media(max-width:650px){.hero-art .floating-note{display:none}}
