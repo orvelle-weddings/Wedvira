@@ -12,7 +12,10 @@ export const constantTimeEqual = (a: string, b: string) => {
 };
 
 export const isCapturedInrPayment = (payment: any) =>
-  !!payment?.order_id && !!payment?.id && Number.isInteger(payment?.amount) && payment.currency === "INR";
+  typeof payment?.order_id === "string" && payment.order_id.trim().length > 0 &&
+  typeof payment?.id === "string" && payment.id.trim().length > 0 &&
+  Number.isSafeInteger(payment?.amount) && payment.amount > 0 &&
+  payment.currency === "INR";
 
 export const matchesVerifiedCapturedPayment = (verified: any, paymentId: string, orderId: string, amountPaise: number) =>
   verified?.id === paymentId && verified?.order_id === orderId && verified?.status === "captured" &&
