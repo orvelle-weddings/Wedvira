@@ -58,6 +58,22 @@ jobs:
           docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/fixtures/consent_aware_handoffs_bootstrap.sql
 
+      - name: Apply structured multi-event enquiry migration to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261223100000_add_structured_multi_event_enquiries.sql
+
+      - name: Run structured multi-event enquiry assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261223100000_structured_multi_event_enquiries_test.sql)
+          echo "$output"
+          echo "$output" | grep -q '1..5'
+          if echo "$output" | grep -Eiq 'not ok|Looks like you failed'; then
+            echo "Structured multi-event database assertions failed."
+            exit 1
+          fi
+
       - name: Apply consent-aware handoff migration to isolated database
         run: |
           docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
