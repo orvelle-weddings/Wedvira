@@ -26,7 +26,7 @@ export default function WeddingShortlistPage() {
     const { data: auth } = await db.auth.getUser();
     if (!auth.user) { window.location.href = "/login?next=/my-weddings/shortlist"; return; }
     const { data, error: queryError } = await (db as any).from("saved_vendors")
-      .select("id,created_at,vendor_profiles!inner(id,display_name,primary_category,tagline,starting_price,organizations!vendor_profiles_organization_id_fkey(service_city,service_areas))")
+      .select("id,created_at,vendor_profiles!inner(id,display_name,primary_category,tagline,starting_price)")
       .eq("user_id", auth.user.id).order("created_at", { ascending: false });
     if (queryError) setError("Could not load your saved vendors. Please try again.");
     setItems((data || []) as SavedVendor[]);
@@ -58,7 +58,7 @@ export default function WeddingShortlistPage() {
           {items.map(item => {
             const vendor = item.vendor_profiles;
             if (!vendor) return null;
-            const city = vendor.organizations?.service_city || vendor.organizations?.service_areas?.[0] || "Location on request";
+            const city = "Location on request";
             return <article key={item.id} className="workspace-card" style={{display:"flex",gap:14,alignItems:"center",textAlign:"left",flexWrap:"wrap"}}>
               <div style={{width:54,height:54,borderRadius:12,display:"grid",placeItems:"center",background:"#24344c",color:"#f2eadc",fontSize:24}}>{vendor.display_name.slice(0,1).toUpperCase()}</div>
               <div style={{flex:1,minWidth:180}}>
