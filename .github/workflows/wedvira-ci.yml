@@ -93,7 +93,11 @@ jobs:
             exit 1
           fi
           passed=$(printf '%s\n' "$output" | grep -c '^ok ' || true)
-          if [ "$passed" -ne 3 ] || ! printf '%s\n' "$output" | grep -q '^1..3
+          if [ "$passed" -ne 3 ] || ! printf '%s\n' "$output" | grep -q "1..3"; then
+            echo "Expected 3 customer workspace RLS assertions; observed $passed."
+            exit 1
+          fi
+
       - name: Run quote write authorization database assertions
         run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
