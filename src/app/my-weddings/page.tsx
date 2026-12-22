@@ -128,12 +128,12 @@ export default function MyWeddings() {
       <div className="eyebrow"><Sparkles size={14}/> YOUR WEDDING SPACE</div>
       <h1>Let’s plan something<br/><em>unforgettable.</em></h1>
       <p>{ready ? (email ? "Signed in as " + email : "Your private planning space") : "Loading your wedding space…"}</p>
-      <p style={{marginTop:8,display:"flex",gap:16,flexWrap:"wrap"}}><a href="/my-weddings/shortlist" style={{color:"#d7c5a3",textDecoration:"underline"}}>View your saved wedding vendors →</a><a href="/my-weddings/quotes" style={{color:"#d7c5a3",textDecoration:"underline"}}>Review vendor quotes →</a><a href="/my-weddings/budget" style={{color:"#d7c5a3",textDecoration:"underline"}}>Manage wedding budget →</a><a href="/my-weddings/bookings" style={{color:"#d7c5a3",textDecoration:"underline"}}>Track vendor bookings →</a></p>
+      <nav className="workspace-links" aria-label="Wedding planning tools"><a href="/my-weddings/shortlist">Saved vendors <span aria-hidden="true">→</span></a><a href="/my-weddings/quotes">Vendor quotes <span aria-hidden="true">→</span></a><a href="/my-weddings/budget">Wedding budget <span aria-hidden="true">→</span></a><a href="/my-weddings/bookings">Vendor bookings <span aria-hidden="true">→</span></a></nav>
       {error && <div role="alert" style={{margin:"18px 0",padding:"12px 16px",border:"1px solid #8b6a6a",borderRadius:12,color:"#f1caca"}}>{error}</div>}
       {!ready ? <div className="workspace-card"><Sparkles size={24}/><p>Preparing your wedding workspace…</p></div> : <>
         <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,margin:"28px 0 14px",flexWrap:"wrap"}}>
           <div><div className="eyebrow">YOUR PROJECTS</div><h2 style={{margin:"6px 0"}}>Wedding planner</h2></div>
-          <button onClick={()=>setShowCreate(v=>!v)} style={{display:"inline-flex",alignItems:"center",gap:8}}><Plus size={16}/> New wedding</button>
+          <button className="workspace-primary-button" onClick={()=>setShowCreate(v=>!v)}><Plus size={16}/> New wedding</button>
         </div>
         {showCreate && <form onSubmit={createProject} className="workspace-card" style={{display:"grid",gap:12,textAlign:"left",marginBottom:18}}>
           <h2 style={{margin:0}}>Create your wedding</h2>
@@ -142,9 +142,9 @@ export default function MyWeddings() {
           <label>City<input value={city} onChange={e=>setCity(e.target.value)} placeholder="e.g. Mumbai" /></label>
           <label>Expected guests<input type="number" min="1" value={guests} onChange={e=>setGuests(e.target.value)} placeholder="e.g. 300" /></label>
           <label>Maximum budget (₹)<input type="number" min="0" value={budget} onChange={e=>setBudget(e.target.value)} placeholder="e.g. 1500000" /></label>
-          <button type="submit" disabled={loading}>{loading ? "Creating…" : "Create wedding"}</button>
+          <button className="workspace-primary-button" type="submit" disabled={loading}>{loading ? "Creating…" : "Create wedding"}</button>
         </form>}
-        {projects.length === 0 ? <div className="workspace-card"><CalendarDays size={26}/><h2>Start with your wedding</h2><p>Create a wedding project to organize your date, city, guest count, budget and planning checklist.</p><button onClick={()=>setShowCreate(true)}>Create your first wedding</button></div> : <>
+        {projects.length === 0 ? <div className="workspace-card"><CalendarDays size={26}/><h2>Start with your wedding</h2><p>Create a wedding project to organize your date, city, guest count, budget and planning checklist.</p><button className="workspace-primary-button" onClick={()=>setShowCreate(true)}>Create your first wedding</button></div> : <>
           <div style={{display:"flex",gap:10,flexWrap:"wrap",marginBottom:18}}>
             {projects.map(p=><button key={p.id} onClick={()=>setSelected(p.id)} style={{background:selected===p.id?"#e8dfd0":"transparent",color:selected===p.id?"#182338":"#f4eee5",border:"1px solid #a99b86",borderRadius:30,padding:"10px 16px"}}>{p.title}</button>)}
           </div>
@@ -162,9 +162,9 @@ export default function MyWeddings() {
           </div>}
           <div className="workspace-card" style={{textAlign:"left",marginTop:16}}>
             <div className="eyebrow"><ClipboardList size={14}/> YOUR CHECKLIST</div>
-            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><h2 style={{margin:0}}>One step at a time.</h2><button type="button" onClick={()=>setShowTaskForm(v=>!v)} style={{display:"inline-flex",alignItems:"center",gap:7}}><Plus size={15}/> Add task</button></div>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><h2 style={{margin:0}}>One step at a time.</h2><button className="workspace-secondary-button" type="button" onClick={()=>setShowTaskForm(v=>!v)}><Plus size={15}/> Add task</button></div>
             <p>Tick off each task as your plans come together.</p>
-            {showTaskForm && <form onSubmit={addTask} style={{display:"grid",gap:10,padding:"14px 0",borderTop:"1px solid #817a70"}}><label>Task name<input required maxLength={160} value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="e.g. Finalize wedding invitation design"/></label><label>Category<select value={taskCategory} onChange={e=>setTaskCategory(e.target.value)}>{["Planning","Venue","Photography","Catering","Decor","Fashion","Guests","Travel","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label>Due date<input type="date" value={taskDueDate} onChange={e=>setTaskDueDate(e.target.value)}/></label><button type="submit" disabled={savingTask}>{savingTask?"Adding…":"Save task"}</button></form>}
+            {showTaskForm && <form onSubmit={addTask} style={{display:"grid",gap:10,padding:"14px 0",borderTop:"1px solid #817a70"}}><label>Task name<input required maxLength={160} value={taskTitle} onChange={e=>setTaskTitle(e.target.value)} placeholder="e.g. Finalize wedding invitation design"/></label><label>Category<select value={taskCategory} onChange={e=>setTaskCategory(e.target.value)}>{["Planning","Venue","Photography","Catering","Decor","Fashion","Guests","Travel","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label>Due date<input type="date" value={taskDueDate} onChange={e=>setTaskDueDate(e.target.value)}/></label><button className="workspace-primary-button" type="submit" disabled={savingTask}>{savingTask?"Adding…":"Save task"}</button></form>}
             {tasks.length===0 ? <p>Your checklist is empty.</p> : tasks.map(task=><button key={task.id} onClick={()=>void toggleTask(task)} style={{display:"flex",width:"100%",alignItems:"center",gap:12,textAlign:"left",background:"transparent",color:"inherit",border:"0",borderTop:"1px solid #817a70",borderRadius:0,padding:"14px 2px"}}>
               {task.status==="done"?<Check size={19}/>:<Circle size={19}/>}<span style={{flex:1,textDecoration:task.status==="done"?"line-through":"none",opacity:task.status==="done"?.65:1}}>{task.title}{task.due_date && <small style={{display:"block",opacity:.7,marginTop:3}}>Due {new Date(task.due_date+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})}</small>}</span><small>{task.category}</small>
             </button>)}
