@@ -56,7 +56,7 @@ function ResetPasswordForm() {
   return <main className="auth-shell">
     <a href="/login" className="back-link"><ArrowLeft size={16}/> Back to sign in</a>
     <section className="auth-card">
-      <div className="brand"><span className="brand-mark">W</span><span>WEDVIRA<small>YOUR WEDDING, WELL PLANNED</small></span></div>
+      <a href="/" className="brand" aria-label="WEDVIRA home"><img className="brand-logo" src="/images/wedvira-official-logo.svg" alt="WEDVIRA official logo" /><span>WEDVIRA<small>YOUR WEDDING, WELL PLANNED</small></span></a>
       <div className="eyebrow">ACCOUNT RECOVERY</div>
       <h1>Get back<br/><em>to planning.</em></h1>
       {complete ? <><p role="status">{updating?"Your password has been updated. Please sign in with your new password.":"If an account exists for that email, a password reset link has been sent."}</p><a href="/login">Go to sign in <ArrowRight size={16}/></a></> :
