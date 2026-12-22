@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { notificationIdempotencyKey } from "../_shared/notification-idempotency.ts";
+import { notificationIdempotencyKey, withUncertainChannel } from "../_shared/notification-idempotency.ts";
 
 const origins = new Set(["https://www.wedvira.com","https://wedvira.com","https://app.wedvira.com"]);
 const json = (body: unknown, status=200, headers: Record<string,string>={}) =>
@@ -98,9 +98,10 @@ Deno.serve(async (req: Request) => {
         // Persist an at-most-once reservation before contacting WhatsApp. If the
         // worker crashes after provider acceptance (or before the response is
         // observed), the stale-job retry will not send this channel again.
-        uncertain=[...new Set([...uncertain,"whatsapp"])];
+        const reservedPayload=withUncertainChannel(payload,"whatsapp");
+        uncertain=reservedPayload._wedvira_uncertain_channels as string[];
         const {error:reserveErr}=await db.from("notification_outbox")
-          .update({payload:{...payload,_wedvira_uncertain_channels:uncertain}})
+          .update({payload:reservedPayload})
           .eq("id",job.id).eq("status","processing");
         if(reserveErr) throw reserveErr;
         attempted++;
