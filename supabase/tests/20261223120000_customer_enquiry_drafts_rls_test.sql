@@ -1,5 +1,5 @@
 begin;
-select plan(6);
+select plan(8);
 insert into auth.users(id) values
  ('52000000-0000-4000-8000-000000000011'),
  ('52000000-0000-4000-8000-000000000012')
@@ -17,5 +17,12 @@ values ('52000000-0000-4000-8000-000000000011','{"event_types":["Haldi","Wedding
 select is((select count(*)::integer from public.customer_enquiry_drafts),1,'customer can see only own draft');
 select set_config('request.jwt.claims','{"sub":"52000000-0000-4000-8000-000000000012","role":"authenticated"}',true);
 select is((select count(*)::integer from public.customer_enquiry_drafts),0,'another customer cannot see the draft');
+select is((select count(*)::integer from public.customer_enquiry_drafts),0,'vendor identity cannot read customer draft');
+select throws_ok(
+  $insert into public.customer_enquiry_drafts(customer_id,draft_data) values ('52000000-0000-4000-8000-000000000011','{}'::jsonb)$,
+  '42501',
+  null,
+  'vendor cannot create or spoof a customer-owned draft'
+);
 select * from finish();
 rollback;
