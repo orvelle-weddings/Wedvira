@@ -118,7 +118,7 @@ export default function EnquiryPage() {
           </div>
           <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><input aria-label="Custom function name" maxLength={60} value={customEvent} onChange={e=>setCustomEvent(e.target.value)} placeholder="Add another function" style={{flex:"1 1 180px"}}/><button type="button" onClick={addCustomEvent} disabled={!customEvent.trim()||eventTypes.length>=20}>Add function</button></div>
           <small style={{opacity:.75}}>Choose up to 20 functions. Custom functions are supported.</small>
-        </div>}
+        </div>
 
         {eventTypes.length>0&&<div style={{display:"grid",gap:14}}>
           <strong>2. Details for each function</strong>
