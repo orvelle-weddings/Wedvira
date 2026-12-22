@@ -12,7 +12,8 @@ Deno.test("ambiguous WhatsApp transport errors are detectable", () => {
 });
 
 Deno.test("WhatsApp reservation is persisted as an uncertain channel before send", () => {
-  const payload = withUncertainChannel({ name: "test" }, "whatsapp");
+  const initial: Record<string, unknown> = { name: "test" };
+  const payload = withUncertainChannel(initial, "whatsapp");
   assertEquals(payload._wedvira_uncertain_channels, ["whatsapp"]);
   const repeated = withUncertainChannel(payload, "whatsapp");
   assertEquals(repeated._wedvira_uncertain_channels, ["whatsapp"]);
