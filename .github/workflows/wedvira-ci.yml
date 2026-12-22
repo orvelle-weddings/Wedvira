@@ -87,13 +87,13 @@ jobs:
         run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/20261222140500_customer_workspace_membership_rls_test.sql)
-          printf '%s\\n' "$output"
-          if printf '%s\\n' "$output" | grep -q '^not ok '; then
+          printf '%s\n' "$output"
+          if printf '%s\n' "$output" | grep -q '^not ok '; then
             echo "One or more customer workspace RLS assertions failed."
             exit 1
           fi
-          passed=$(printf '%s\\n' "$output" | grep -c '^ok ' || true)
-          if [ "$passed" -ne 3 ] || ! printf '%s\\n' "$output" | grep -q '^1..3
+          passed=$(printf '%s\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 3 ] || ! printf '%s\n' "$output" | grep -q '^1..3
       - name: Run quote write authorization database assertions
         run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
