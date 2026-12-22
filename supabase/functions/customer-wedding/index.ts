@@ -10,7 +10,7 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin") ?? "";
   const headers: Record<string,string> = {
     "Vary": "Origin", "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-api-version",
     "Content-Type": "application/json", "Cache-Control": "no-store"
   };
   if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
