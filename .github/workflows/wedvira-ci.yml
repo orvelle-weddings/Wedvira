@@ -84,7 +84,7 @@ jobs:
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/20261223120000_customer_enquiry_drafts_rls_test.sql)
           echo "$output"
-          echo "$output" | grep -q '1..8'
+          echo "$output" | grep -q '1..9'
           if echo "$output" | grep -Eiq 'not ok|Looks like you failed'; then
             echo "Customer enquiry draft RLS assertions failed."
             exit 1
@@ -345,6 +345,20 @@ jobs:
             exit 1
           fi
           echo "PASS same-origin enquiry proxy rejects unsupported content types"
+
+          draft_get_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/api/customer-enquiry-draft)
+          if [ "$draft_get_status" != "401" ]; then
+            echo "Unauthenticated draft GET returned HTTP $draft_get_status (expected 401)."
+            exit 1
+          fi
+          echo "PASS unauthenticated customer draft GET returns 401"
+
+          draft_post_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" -X POST -H "Content-Type: application/json" --data '{"draft":{"event_types":["Wedding"]}}' http://127.0.0.1:3000/api/customer-enquiry-draft)
+          if [ "$draft_post_status" != "401" ]; then
+            echo "Unauthenticated draft POST returned HTTP $draft_post_status (expected 401)."
+            exit 1
+          fi
+          echo "PASS unauthenticated customer draft POST returns 401"
 
           curl --fail --silent http://127.0.0.1:3000/manifest.webmanifest | node -e '
             let body = "";
