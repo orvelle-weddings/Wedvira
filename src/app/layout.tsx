@@ -34,6 +34,7 @@ export const metadata: Metadata = {
   description:
     "Plan your wedding with WEDVIRA. Explore wedding ideas, build a realistic budget, organise every detail and discover wedding professionals in one place.",
   applicationName: "WEDVIRA",
+  alternates: { canonical: "/" },
   icons: {
     icon: [{ url: "/icons/wedvira-192.png", type: "image/png" }],
     apple: [{ url: "/icons/wedvira-192.png", type: "image/png" }],
