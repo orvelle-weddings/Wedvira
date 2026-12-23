@@ -153,3 +153,171 @@ footer .footer-contact strong{color:#d8c49e;font-size:10px;letter-spacing:.14em}
 footer .footer-contact a{color:#e3eaf3;text-decoration:underline;text-underline-offset:3px}
 footer .footer-contact .footer-admin-link{display:inline-flex;justify-self:end;margin-top:4px;padding:9px 12px;border:1px solid #71829a;border-radius:6px;text-decoration:none;color:#f3f6fb}
 @media(max-width:650px){footer .footer-links{justify-content:flex-start;gap:14px}footer .footer-contact{justify-self:start;text-align:left}footer .footer-contact .footer-admin-link{justify-self:start}}
+
+
+/* WEDVIRA LUXURY EDITORIAL VISUAL SYSTEM — visual-only overrides */
+:root{
+  --navy:#101B31;
+  --ink:#33343A;
+  --muted:#6F7076;
+  --ivory:#F6F3ED;
+  --line:#E8DFD0;
+  --gold:#C6A66A;
+  --gold-deep:#9C7437;
+  --surface:#FFFFFF;
+}
+html{background:var(--ivory)}
+body{background:var(--ivory);color:var(--ink)}
+::selection{background:#C6A66A55;color:#101B31}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* Shared brand header: retain the white owner-supplied logo on navy. */
+.topbar,.directory-head{background:var(--navy);border-color:#ffffff20}
+.topbar{box-shadow:0 4px 22px #101b3110}
+.brand,.brand:visited,.directory-head .brand{color:#fff}
+.brand small{color:#d9d0c0}
+.brand-logo{object-fit:contain}
+.nav a,.nav a:visited{color:#f6f3ed}
+.nav a:hover,.nav a:focus-visible{color:var(--gold)}
+.nav-login{border-color:#ffffff30}
+.nav-cta,.search-button{background:var(--gold);border:1px solid var(--gold);color:var(--navy);font-weight:700}
+.nav-cta:hover,.search-button:hover{background:#d8bd87;color:var(--navy)}
+.mobile-menu{color:#fff}
+@media(max-width:650px){
+  .nav{background:var(--navy);border-color:#ffffff24}
+  .nav a,.nav a:visited{color:#fff}
+  .nav-login-quick{color:#fff}
+}
+
+/* Homepage editorial hero and search */
+.hero{background:linear-gradient(112deg,#101B31 0%,#14243B 58%,#1D304A 100%);color:#fff}
+.hero h1{color:#fff}
+.hero h1 em{color:#D8BD87}
+.hero .eyebrow{color:#D8BD87}
+.hero-lead{color:#E0E4EA}
+.search-panel{background:#fff;border:1px solid #E8DFD0;box-shadow:0 18px 55px #050b162e}
+.search-field{color:#9C7437}
+.search-field small{color:#7B7469}
+.search-field input{color:#33343A}
+.search-field input::placeholder{color:#88847D;opacity:1}
+.search-field+.search-field{border-color:#E8DFD0}
+.trust-row{color:#E7E1D6}
+.suggestions button{background:#fff;border-color:#E8DFD0;color:#33343A}
+.suggestions button:hover{border-color:#C6A66A;background:#F6F3ED}
+.floating-note{background:#fff;color:#55545A;border:1px solid #E8DFD0}
+.floating-note b{color:#101B31}
+.intro{background:#F6F3ED}
+.intro h2,.section-heading h2{color:#101B31}
+.intro>p{color:#686970}
+.feature-grid{background:#F6F3ED}
+.feature{background:#fff;border:1px solid #E8DFD0;box-shadow:0 10px 28px #101b310b}
+.feature-icon{background:#F6F3ED;color:#9C7437;border:1px solid #E8DFD0}
+.feature-no{color:#9C7437}
+.feature h3{color:#101B31}
+.feature p{color:#6F7076}
+.feature a,.section-heading>a{color:#9C7437}
+.categories{background:#101B31}
+.categories .eyebrow{color:#D8BD87}
+.categories .section-heading h2{color:#fff}
+.categories .section-heading>a{color:#E8D6B3}
+.category-list{border-color:#ffffff30}
+.category-list a{color:#F6F3ED;border-color:#ffffff24}
+.category-list a span,.category-list a svg{color:#D8BD87}
+.category-list a:hover{color:#D8BD87}
+.final-cta{background:linear-gradient(120deg,#101B31,#172943);color:#fff}
+.final-cta .eyebrow{color:#D8BD87}
+.final-cta h2{color:#fff}
+.final-cta h2 em{color:#D8BD87}
+.final-cta button{background:#C6A66A;color:#101B31;border:1px solid #C6A66A;font-weight:700}
+footer{background:#0B1424;color:#E0E4EA}
+footer .brand{color:#fff}
+footer .footer-contact strong{color:#D8BD87}
+footer .footer-contact a{color:#F6F3ED}
+footer .footer-admin-link{border-color:#C6A66A!important;color:#F6F3ED!important}
+
+/* Customer, vendor, enquiry and account surfaces: ivory canvas, white cards. */
+.workspace,.auth-shell,.vendor-join{background:var(--ivory);color:var(--ink)}
+.workspace header .back-link,.back-link{color:#101B31}
+.workspace header button{color:#9C7437}
+.workspace h1,.workspace h2,.auth-card h1,.vendor-join h1{color:#101B31}
+.workspace section>p,.workspace-card p,.workspace-card span{color:#686970}
+.workspace-card,.auth-card,.empty-state,.vendor-card,.profile-contact{
+  background:#fff;border:1px solid #E8DFD0;color:#33343A;
+  box-shadow:0 12px 34px #101b310c;
+}
+.workspace-card h2,.empty-state h2,.vendor-card-body h3,.profile-contact strong{color:#101B31}
+.workspace-card label,.auth-card form>label{color:#33343A}
+.workspace-card input,.workspace-card select,.workspace-card textarea,
+.auth-input{background:#fff;border:1px solid #D8D0C2;color:#33343A}
+.workspace-card input::placeholder,.auth-input input::placeholder{color:#8A8882}
+.workspace-card input:focus,.workspace-card select:focus,.workspace-card textarea:focus{outline:2px solid #C6A66A;outline-offset:1px}
+.workspace-primary-button,.auth-card form button,.join-button,.profile-contact a{
+  background:#C6A66A;border:1px solid #C6A66A;color:#101B31;font-weight:700;
+}
+.workspace-secondary-button{background:#fff;border:1px solid #C6A66A;color:#101B31}
+.workspace-links a{background:#fff;border-color:#E8DFD0;color:#101B31}
+.workspace-links a span{color:#9C7437}
+.auth-card{max-width:480px}
+.auth-card .brand{color:#101B31}
+.auth-card .brand small{color:#77736B}
+.auth-card>p,.auth-terms,.secure-note{color:#686970}
+.auth-input input{color:#33343A;background:transparent}
+.auth-notice{background:#F6F3ED;color:#33343A;border:1px solid #E8DFD0}
+.auth-terms a,.vendor-join small a{color:#9C7437}
+.directory{background:#F6F3ED}
+.directory-intro{background:#101B31;color:#fff}
+.directory-intro .eyebrow{color:#D8BD87}
+.directory-intro h1{color:#fff}
+.directory-intro h1 em{color:#D8BD87}
+.directory-intro>p{color:#E0E4EA}
+.directory-filters label{background:#fff;border:1px solid #E8DFD0;color:#9C7437}
+.directory-filters input{color:#33343A;background:transparent}
+.directory-filters input::placeholder{color:#8A8882}
+.category-chips button{background:#fff;border-color:#E8DFD0;color:#33343A}
+.category-chips button.active{background:#101B31;border-color:#101B31;color:#fff}
+.vendor-results{background:#F6F3ED;color:#33343A}
+.vendor-results>h2,.results-toolbar h2{color:#101B31}
+.sort-control{color:#686970}
+.sort-control select{background:#fff;border-color:#E8DFD0;color:#33343A}
+.vendor-card{background:#fff;border-color:#E8DFD0}
+.vendor-card-body h3{color:#101B31}
+.vendor-card-body p,.vendor-card-body b{color:#686970}
+.vendor-card-body small,.vendor-card-bottom span{color:#9C7437}
+.vendor-card-bottom{border-color:#E8DFD0}
+.vendor-card-bottom b{color:#101B31}
+.vendor-placeholder,.vendor-card-visual{background:#EAE3D8}
+.vendor-monogram{color:#9C7437}
+.verified-pill{background:#F6F3ED;color:#315D43}
+.empty-state p,.profile-contact p{color:#686970}
+.empty-state a{color:#9C7437}
+.profile-hero{background:#101B31}
+.profile-hero h1{color:#fff}
+.profile-hero>p,.profile-meta{color:#E0E4EA}
+.profile-monogram{background:#F6F3ED;color:#9C7437}
+.profile-content{color:#33343A}
+.profile-content h2{color:#101B31}
+.profile-content>div>p{color:#686970}
+.profile-tags span{background:#F6F3ED;color:#6F604A}
+.profile-contact small{color:#9C7437}
+.profile-contact a{background:#C6A66A;color:#101B31}
+.legal-page{color:#33343A}
+.legal-page h1,.legal-page h2{color:#101B31}
+.legal-review-note{background:#F6F3ED;border-left-color:#C6A66A;color:#5D5548}
+@media(max-width:650px){
+  .hero{padding-top:44px}
+  .hero h1{font-size:clamp(43px,12vw,58px)}
+  .art-frame{border-color:#F6F3ED}
+  .feature{border-radius:12px}
+  .category-list{grid-template-columns:1fr 1fr}
+  .workspace-card{background:#fff}
+  .directory-head{background:#101B31}
+}
+
+/* Reduced-motion preference and touch-friendly mobile controls. */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+@media(max-width:650px){
+  button,a,.workspace-card input,.workspace-card select{touch-action:manipulation}
+  .nav-cta,.search-button,.workspace-primary-button,.workspace-secondary-button{min-height:44px}
+}
