@@ -478,3 +478,103 @@ footer .footer-admin-link{border-color:#C6A66A!important;color:#F6F3ED!important
 .wedvira-admin-leads input:focus,.wedvira-admin-leads select:focus,.wedvira-admin-leads textarea:focus{outline:2px solid #C6A66A!important;outline-offset:1px}
 @media(max-width:650px){.wedvira-admin-applications,.wedvira-admin-notifications,.wedvira-admin-leads{padding:20px 14px 40px!important}.wedvira-admin-applications article,.wedvira-admin-notifications article{padding:15px!important}}
 
+
+
+/* WEDVIRA luxury design completion pass — public discovery, customer, vendor and editorial pages. */
+:root{--wedvira-navy:#101B31;--wedvira-gold:#C6A66A;--wedvira-ivory:#F6F3ED;--wedvira-ink:#33343A;--wedvira-muted:#777982;--wedvira-line:#E8DFD0}
+html{scroll-behavior:smooth}
+::selection{background:#C6A66A55;color:#101B31}
+:focus-visible{outline:2px solid #C6A66A!important;outline-offset:3px}
+
+/* Homepage: replace the abstract CSS illustration with a real wedding photograph. */
+body:has(.hero) .hero{background:linear-gradient(110deg,#101B31 0%,#16243A 100%)!important}
+.hero h1{font-family:'Playfair Display',Georgia,serif!important;letter-spacing:-.045em!important}
+.hero h1 em{color:#D6BC8C!important}
+.hero-lead{max-width:540px;line-height:1.9!important;color:#E0E4EA!important}
+.hero-art{max-width:520px!important}
+.art-frame{height:510px!important;border:8px solid #F6F3ED!important;background-image:linear-gradient(180deg,#101b3110,#101b3166),url('https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1400&q=85')!important;background-size:cover!important;background-position:center!important;box-shadow:0 28px 80px #050b16a6!important}
+.art-sun{display:none!important}
+.art-arch{border-color:#F6F3EDaa!important;top:92px!important}
+.arch-inner{background:linear-gradient(180deg,#101b3120,#101b3188)!important;text-shadow:0 2px 16px #0008}
+.art-caption{color:#fff!important;text-shadow:0 1px 10px #000}
+.floating-note{background:#F6F3ED!important;color:#33343A!important;border:1px solid #C6A66A!important}
+.floating-note b{color:#101B31!important}
+.intro h2,.section-heading h2,.final-cta h2{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important;letter-spacing:-.035em}
+.feature{background:#fff!important;border:1px solid #E8DFD0!important;border-radius:4px!important;box-shadow:0 14px 36px #101b310c!important}
+.feature-icon,.feature-no{color:#A27B3F!important}
+.feature h3{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important}
+.categories{background:#F6F3ED!important}
+.category-list a{border-color:#D9CFBE!important;color:#101B31!important}
+.category-list a:hover{background:#101B31!important;color:#F6F3ED!important}
+.final-cta{background:#101B31!important;color:#F6F3ED!important}
+.final-cta h2{color:#F6F3ED!important}
+@media(max-width:760px){.art-frame{height:390px!important}.hero-art{max-width:440px!important;width:100%;margin:10px auto 0}.art-arch{top:62px!important}.hero{gap:34px!important}.intro{padding:58px 7% 34px!important;grid-template-columns:1fr!important;gap:18px!important}.intro h2,.section-heading h2{font-size:clamp(34px,9vw,46px)!important}.feature-grid{gap:12px!important}}
+
+/* Public vendor discovery and vendor profile. */
+.directory{background:#F6F3ED!important;color:#33343A!important}
+.directory-head{background:#101B31!important;border-bottom:1px solid #C6A66A55!important}
+.directory-intro{background:linear-gradient(135deg,#F6F3ED,#EEE7DA)!important}
+.directory-intro h1,.profile-hero h1{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important;letter-spacing:-.035em!important}
+.directory-filters,.results-toolbar{border-color:#E8DFD0!important}
+.category-chips button[aria-pressed="true"],.category-chips button.active{background:#101B31!important;color:#F6F3ED!important;border-color:#C6A66A!important}
+.vendor-card{border:1px solid #E8DFD0!important;border-radius:4px!important;box-shadow:0 12px 30px #101b310d!important;overflow:hidden}
+.vendor-card-visual{background:linear-gradient(145deg,#E9E0D0,#C9B99B)!important}
+.vendor-monogram{background:#101B31!important;color:#E9D7B3!important}
+.vendor-card-body h3{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important}
+.verified-pill{background:#F3EBDD!important;color:#7E5D2C!important;border:1px solid #D8C49E!important}
+.vendor-profile-page{background:#F6F3ED!important}
+.profile-hero{background:linear-gradient(135deg,#F6F3ED,#E9E0D0)!important}
+.profile-monogram{background:#101B31!important;color:#E9D7B3!important}
+.profile-content{color:#33343A!important}
+.profile-tags span{border-color:#D8C49E!important;background:#FBF8F2!important}
+
+/* Shared customer and vendor workspaces. */
+.workspace{background:linear-gradient(135deg,#101B31,#182944)!important;color:#F6F3ED!important}
+.workspace h1,.workspace h2{font-family:'Playfair Display',Georgia,serif!important;letter-spacing:-.025em!important}
+.workspace .eyebrow{color:#D6BC8C!important}
+.workspace-card{border:1px solid #E8DFD0!important;border-radius:5px!important;box-shadow:0 18px 44px #070d18!important}
+.workspace-card input,.workspace-card select,.workspace-card textarea{background:#fff!important;color:#33343A!important;border:1px solid #D8D0C2!important;border-radius:4px!important}
+.workspace-card input:focus,.workspace-card select:focus,.workspace-card textarea:focus{border-color:#C6A66A!important;box-shadow:0 0 0 3px #C6A66A30!important}
+.workspace-primary-button,.join-button{background:#C6A66A!important;color:#101B31!important;border:1px solid #C6A66A!important;border-radius:3px!important;font-weight:700!important}
+.workspace-secondary-button{border:1px solid #C6A66A!important;color:#101B31!important;background:#F6F3ED!important;border-radius:3px!important}
+.customer-wedding-dashboard .workspace-card,.vendor-inbox-page .workspace-card,.vendor-bookings-page .workspace-card,.vendor-onboarding-page .workspace-card,.vendor-portfolio-page .workspace-card{background:#fff!important;color:#33343A!important}
+.vendor-inbox-page,.vendor-bookings-page,.vendor-onboarding-page,.vendor-portfolio-page{background:linear-gradient(135deg,#101B31,#182944)!important}
+.vendor-inbox-page .back-link,.vendor-bookings-page .back-link,.vendor-onboarding-page .back-link,.vendor-portfolio-page .back-link{color:#F6F3ED!important}
+.vendor-inbox-page .workspace-card h2,.vendor-bookings-page .workspace-card h2,.vendor-onboarding-page .workspace-card h2,.vendor-portfolio-page .workspace-card h2{color:#101B31!important}
+@media(max-width:650px){.workspace{padding:24px 16px 42px!important}.workspace-card{padding:20px!important}.workspace h1{font-size:clamp(34px,9vw,46px)!important}.workspace header{gap:12px!important;flex-wrap:wrap!important}}
+
+/* Authentication, pricing and legal editorial surfaces. */
+.auth-shell{background:radial-gradient(ellipse at top right,#273b5b 0%,#101B31 62%)!important;color:#F6F3ED!important}
+.auth-card{background:#F6F3ED!important;border:1px solid #C6A66A!important;border-radius:5px!important;box-shadow:0 22px 65px #050b16a8!important}
+.auth-card h1{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important}
+.auth-card .brand{color:#101B31!important}
+.auth-input{border:1px solid #D8D0C2!important;border-radius:4px!important;background:#fff!important}
+.auth-input:focus{border-color:#C6A66A!important;box-shadow:0 0 0 3px #C6A66A30!important}
+.auth-card button,.auth-card [type="submit"]{background:#101B31!important;color:#F6F3ED!important;border-radius:3px!important}
+.pricing-page{background:#F6F3ED!important;color:#33343A!important}
+.pricing-header{background:#101B31!important;border-color:#C6A66A55!important}
+.pricing-brand,.pricing-back{color:#F6F3ED!important}
+.pricing-intro h1,.pricing-card h2{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important}
+.pricing-intro h1 em{color:#9C7437!important}
+.pricing-card{border:1px solid #D8C49E!important;border-radius:4px!important;box-shadow:0 16px 42px #101b310d!important}
+.pricing-card>a{background:#101B31!important;color:#F6F3ED!important;border-radius:3px!important}
+.legal-page{background:#F6F3ED!important;color:#44454B!important}
+.legal-page h1,.legal-page h2{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important}
+.legal-page a{color:#8B672F!important;text-underline-offset:3px}
+
+/* Keep the complete design usable at narrow widths. */
+@media(max-width:650px){
+  .topbar{height:auto!important;min-height:68px!important;padding:12px 18px!important}
+  .brand-logo{max-height:42px!important}
+  .hero{padding:48px 20px 56px!important;grid-template-columns:1fr!important}
+  .hero-copy{min-width:0}
+  .search-panel{grid-template-columns:1fr!important}
+  .search-button{justify-content:center!important}
+  .directory-intro{padding:48px 20px 34px!important}
+  .vendor-grid{grid-template-columns:1fr!important}
+  .profile-hero{padding:48px 20px!important}
+  .profile-content{padding:28px 18px!important}
+  .auth-shell{padding:24px 16px!important}
+  .auth-card{width:100%!important;max-width:460px!important}
+  .pricing-footer{gap:14px!important}
+}
