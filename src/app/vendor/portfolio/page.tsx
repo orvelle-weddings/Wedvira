@@ -95,7 +95,7 @@ export default function VendorPortfolioPage() {
     await loadAssets(vendorId);
   }
 
-  return <main className="workspace">
+  return <main className="workspace vendor-portfolio-page">
     <header><a href="/vendor/onboarding" className="back-link"><ArrowLeft size={15}/> Vendor workspace</a><a href="/" className="back-link">WEDVIRA</a></header>
     <section>
       <div className="eyebrow"><ImagePlus size={14}/> VENDOR PORTFOLIO</div>
