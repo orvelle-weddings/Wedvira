@@ -5,7 +5,7 @@ type AdminOptions = {
   body?: unknown;
 };
 
-export async function invokeAdminFunction<T = Record<string, unknown>>(
+export async function invokeAdminFunction<T = any>(
   slug: string,
   options: AdminOptions = {},
 ): Promise<{ data: T | null; error: Error | null }> {
