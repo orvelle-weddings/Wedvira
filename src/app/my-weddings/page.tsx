@@ -140,7 +140,7 @@ export default function MyWeddings() {
   const progress = tasks.length ? Math.round(completed / tasks.length * 100) : 0;
   const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
 
-  return <main className="workspace">
+  return <main className="workspace customer-wedding-dashboard">
     <header><a href="/" className="back-link"><ArrowLeft size={15}/> WEDVIRA</a><button onClick={signOut}><LogOut size={15}/> Sign out</button></header>
     <section>
       <div className="eyebrow"><Sparkles size={14}/> YOUR WEDDING SPACE</div>
