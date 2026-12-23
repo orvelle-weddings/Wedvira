@@ -34,9 +34,34 @@ async function signUpAndConfirm(page, email, fullName) {
   await page.getByRole("button", { name: /create account/i }).click();
   await page.getByText("Check your email for the confirmation link.", { exact: false }).waitFor({ timeout: 15_000 });
   const link = await confirmationUrlForLatestMessage();
+  const confirmationLink = new URL(link);
+  const requestedRedirect = confirmationLink.searchParams.get("redirect_to");
+  const safeRedirect = requestedRedirect ? (() => {
+    const parsed = new URL(requestedRedirect);
+    return parsed.origin + parsed.pathname;
+  })() : null;
+  const callbackTrace = [];
+  page.on("response", async (response) => {
+    const responseUrl = new URL(response.url());
+    if (responseUrl.pathname !== "/auth/callback") return;
+    const headers = await response.allHeaders();
+    const rawCookies = headers["set-cookie"] ?? "";
+    const cookieNames = rawCookies.split(/,(?=\s*[^;,]+=)/)
+      .map((entry) => entry.split("=")[0].trim())
+      .filter(Boolean);
+    const location = headers.location ? new URL(headers.location, responseUrl.origin).pathname : null;
+    callbackTrace.push({ status: response.status(), location, cookieNames });
+  });
   await page.goto(link, { waitUntil: "networkidle" });
   await page.waitForURL((url) => url.pathname === "/my-weddings" || url.pathname === "/login", { timeout: 20_000 });
-  assert.equal(new URL(page.url()).pathname, "/my-weddings", `email confirmation must establish the browser session and return to the app; callback URL: ${page.url()}`);
+  const sessionCookieNames = (await page.context().cookies())
+    .filter((cookie) => cookie.name.startsWith("sb-"))
+    .map((cookie) => cookie.name);
+  assert.equal(
+    new URL(page.url()).pathname,
+    "/my-weddings",
+    `email confirmation must establish the browser session and return to the app; final URL: ${new URL(page.url()).origin + new URL(page.url()).pathname}; confirmation host: ${confirmationLink.origin}; requested redirect: ${safeRedirect}; callback trace: ${JSON.stringify(callbackTrace)}; Supabase cookie names: ${JSON.stringify(sessionCookieNames)}`
+  );
 }
 
 async function readDraft(page) {
