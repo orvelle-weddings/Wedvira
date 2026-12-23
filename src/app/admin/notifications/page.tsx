@@ -74,7 +74,7 @@ export default function AdminNotificationsPage() {
     color: status === "sent" ? "#24633b" : status === "failed" ? "#9a3528" : status === "partial" ? "#805b18" : "#34445e",
   } as const);
 
-  return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
+  return <main className="wedvira-admin-notifications" style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
     <div style={{ maxWidth: 1050, margin: "0 auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 22 }}>
         <a href="/admin/leads" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#526078", textDecoration: "none" }}><ArrowLeft size={16}/> Enquiry CRM</a>
