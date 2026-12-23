@@ -26,6 +26,14 @@ type ProxyRequest = {
 
 export async function POST(request: NextRequest) {
   try {
+    const contentType = request.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415, headers: noStore });
+    }
+    const origin = request.headers.get("origin");
+    if (origin && origin !== request.nextUrl.origin) {
+      return NextResponse.json({ error: "Cross-origin admin requests are not allowed." }, { status: 403, headers: noStore });
+    }
     const raw = await request.text();
     if (new TextEncoder().encode(raw).byteLength > 24_000) {
       return NextResponse.json({ error: "Admin request is too large." }, { status: 413, headers: noStore });
