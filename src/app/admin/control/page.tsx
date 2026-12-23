@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { invokeAdminFunction } from "@/lib/admin-edge";
 import {
   Activity, ArrowUpRight, Bell, BriefcaseBusiness, CheckCircle2,
   CircleAlert, ClipboardList, Database, ExternalLink, Globe, RefreshCw,
@@ -61,7 +62,7 @@ export default function AdminControlPage() {
         window.location.assign("/login?next=%2Fadmin%2Fcontrol");
         return;
       }
-      const { data: result, error: functionError } = await db.functions.invoke("admin-dashboard", { method: "GET" });
+      const { data: result, error: functionError } = await invokeAdminFunction("admin-dashboard", { method: "GET" });
       if (functionError) throw new Error("Admin dashboard could not load. Verify your platform admin access.");
       if (!result?.ok) throw new Error(result?.error || "Platform admin access is required.");
       setData(result as DashboardData);
