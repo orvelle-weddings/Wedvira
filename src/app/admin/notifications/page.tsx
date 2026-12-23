@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
-import { ArrowLeft, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
 
 type Notification = {
   id: string;
@@ -77,13 +77,13 @@ export default function AdminNotificationsPage() {
   return <main className="wedvira-admin-notifications" style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
     <div style={{ maxWidth: 1050, margin: "0 auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 22 }}>
-        <a href="/admin/leads" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#526078", textDecoration: "none" }}><ArrowLeft size={16}/> Enquiry CRM</a>
+        <a href="/admin/leads" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: "#526078", textDecoration: "none" }}><ArrowLeft size={16}/> Enquiry CRM</a><a href="/admin/leads" style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #18243a", background: "#18243a", color: "white", textDecoration: "none", borderRadius: 10, padding: "10px 13px", fontWeight: 700 }}>Process queue in Enquiry CRM <ArrowRight size={15}/></a>
         <button type="button" onClick={() => void load()} disabled={loading} style={{ display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid #d8dde5", background: "white", borderRadius: 10, padding: "10px 13px", color: "#25334a" }}><RefreshCw size={15}/> Refresh</button>
       </div>
       <header style={{ marginBottom: 22 }}>
         <div style={{ color: "#8b7046", letterSpacing: 2, fontSize: 11, fontWeight: 700 }}>PRIVATE WORKSPACE</div>
         <h1 style={{ fontSize: 32, margin: "7px 0 4px" }}>Notification queue</h1>
-        <p style={{ color: "#69758a", margin: 0 }}>Monitor admin email and WhatsApp delivery jobs. Only authorized workspace staff can access this page.</p>
+        <p style={{ color: "#69758a", margin: 0 }}>Monitor WEDVIRA admin email and WhatsApp delivery jobs. Processing is manual for now: use Enquiry CRM to send queued messages after checking channel configuration.</p>
       </header>
       <section aria-label="Notification summary" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(130px,1fr))", gap: 10, marginBottom: 16 }}>
         {Object.entries(summary).map(([label, value]) => <article key={label} style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 12, padding: 14 }}>
@@ -91,6 +91,7 @@ export default function AdminNotificationsPage() {
           <div style={{ fontSize: 26, fontWeight: 750, marginTop: 4 }}>{loading ? "—" : value.toLocaleString("en-IN")}</div>
         </article>)}
       </section>
+      {summary.queued > 0 && <div role="status" style={{ background: "#fff8e8", color: "#76551b", border: "1px solid #f0dfb8", padding: 14, borderRadius: 12, marginBottom: 16 }}>{summary.queued} notification(s) are waiting. Open <a href="/admin/leads" style={{ color: "#76551b", fontWeight: 800, textDecoration: "underline" }}>Enquiry CRM</a> and select “Process notification queue”. These jobs send to WEDVIRA’s configured admin email/WhatsApp contacts; they are not customer confirmations.</div>}
       {notice && <div role="status" style={{ background: "#eef3f8", color: "#25334a", border: "1px solid #d5dfeb", padding: 14, borderRadius: 12, marginBottom: 16 }}>{notice}</div>}
       <section style={{ background: "white", border: "1px solid #e2e6ec", borderRadius: 15, overflow: "hidden" }}>
         <div style={{ padding: 16, borderBottom: "1px solid #e8ebf0", fontWeight: 700 }}>Recent delivery jobs</div>
