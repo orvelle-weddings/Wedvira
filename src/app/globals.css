@@ -321,3 +321,100 @@ footer .footer-admin-link{border-color:#C6A66A!important;color:#F6F3ED!important
   button,a,.workspace-card input,.workspace-card select{touch-action:manipulation}
   .nav-cta,.search-button,.workspace-primary-button,.workspace-secondary-button{min-height:44px}
 }
+
+
+/* Vendor workspace refinement: inbox, quotes, bookings, onboarding and portfolio. */
+.vendor-inbox-page,.vendor-bookings-page,.vendor-onboarding-page,.vendor-portfolio-page{
+  min-height:100vh;background:#F6F3ED;color:#33343A;
+}
+.vendor-inbox-page>header,.vendor-bookings-page>header,
+.vendor-onboarding-page>header,.vendor-portfolio-page>header{
+  max-width:1080px;margin:0 auto 34px;padding:18px 0;
+  border-bottom:1px solid #E8DFD0;
+}
+.vendor-inbox-page>section,.vendor-bookings-page>section,
+.vendor-onboarding-page>section,.vendor-portfolio-page>section{
+  max-width:900px;margin:0 auto;padding:0 0 56px;
+}
+.vendor-inbox-page .eyebrow,.vendor-bookings-page .eyebrow,
+.vendor-onboarding-page .eyebrow,.vendor-portfolio-page .eyebrow{
+  color:#9C7437;letter-spacing:.13em;font-weight:700;
+}
+.vendor-inbox-page h1,.vendor-bookings-page h1,
+.vendor-onboarding-page h1,.vendor-portfolio-page h1{
+  color:#101B31;font-family:Georgia,serif;font-weight:400;
+  letter-spacing:-.025em;line-height:1.08;
+}
+.vendor-inbox-page h1 em,.vendor-bookings-page h1 em,
+.vendor-onboarding-page h1 em,.vendor-portfolio-page h1 em{color:#9C7437}
+.vendor-inbox-page>section>p,.vendor-bookings-page>section>p,
+.vendor-onboarding-page>section>p,.vendor-portfolio-page>section>p{
+  color:#686970;line-height:1.7;max-width:680px;
+}
+.vendor-inbox-page .workspace-card,.vendor-bookings-page .workspace-card,
+.vendor-onboarding-page .workspace-card,.vendor-portfolio-page .workspace-card{
+  background:#fff;border:1px solid #E8DFD0;border-radius:16px;
+  box-shadow:0 10px 30px #101B310D;padding:clamp(16px,3vw,24px);
+}
+.vendor-inbox-page .workspace-card h2,.vendor-bookings-page .workspace-card h2,
+.vendor-onboarding-page .workspace-card h2,.vendor-portfolio-page .workspace-card h2{
+  color:#101B31;font-family:Georgia,serif;font-weight:400;
+}
+.vendor-inbox-page .workspace-card p,.vendor-bookings-page .workspace-card p,
+.vendor-onboarding-page .workspace-card p,.vendor-portfolio-page .workspace-card p{
+  color:#686970;line-height:1.6;
+}
+.vendor-inbox-page .workspace-card label,.vendor-bookings-page .workspace-card label,
+.vendor-onboarding-page .workspace-card label,.vendor-portfolio-page .workspace-card label{
+  display:grid;gap:7px;color:#45454B;font-size:13px;font-weight:600;
+}
+.vendor-inbox-page .workspace-card input,.vendor-inbox-page .workspace-card textarea,
+.vendor-bookings-page .workspace-card input,.vendor-bookings-page .workspace-card textarea,
+.vendor-onboarding-page .workspace-card input,.vendor-onboarding-page .workspace-card select,
+.vendor-onboarding-page .workspace-card textarea,.vendor-portfolio-page .workspace-card input{
+  width:100%;min-height:44px;border:1px solid #D8D0C2;border-radius:9px;
+  background:#FFFEFC;color:#33343A;padding:10px 12px;font:inherit;
+}
+.vendor-inbox-page .workspace-card textarea,.vendor-onboarding-page .workspace-card textarea{min-height:92px;resize:vertical}
+.vendor-inbox-page .workspace-card input:focus,.vendor-inbox-page .workspace-card textarea:focus,
+.vendor-bookings-page .workspace-card input:focus,.vendor-onboarding-page .workspace-card input:focus,
+.vendor-onboarding-page .workspace-card select:focus,.vendor-onboarding-page .workspace-card textarea:focus{
+  outline:2px solid #C6A66A;outline-offset:1px;border-color:#C6A66A;
+}
+.vendor-inbox-page .workspace-card button,.vendor-bookings-page .workspace-card button,
+.vendor-onboarding-page .workspace-card button,.vendor-portfolio-page .workspace-card button{
+  min-height:44px;border-radius:9px;padding:10px 15px;
+  background:#C6A66A;border:1px solid #C6A66A;color:#101B31;font-weight:700;
+}
+.vendor-inbox-page .workspace-card button:disabled,.vendor-bookings-page .workspace-card button:disabled,
+.vendor-onboarding-page .workspace-card button:disabled,.vendor-portfolio-page .workspace-card button:disabled{
+  opacity:.58;cursor:wait;
+}
+.vendor-inbox-page .workspace-card a,.vendor-bookings-page .workspace-card a,
+.vendor-onboarding-page .workspace-card a,.vendor-portfolio-page .workspace-card a{
+  color:#8B672F;text-underline-offset:3px;
+}
+.vendor-inbox-page .workspace-card [style*="borderTop"],
+.vendor-bookings-page .workspace-card [style*="borderTop"]{
+  border-color:#E8DFD0!important;
+}
+.vendor-inbox-page [role="alert"],.vendor-bookings-page [role="alert"],
+.vendor-onboarding-page [role="alert"],.vendor-portfolio-page [role="alert"]{
+  background:#FFF0ED;color:#8E3429;border-color:#E7BDB5!important;
+}
+.vendor-inbox-page [role="status"],.vendor-bookings-page [role="status"],
+.vendor-onboarding-page [role="status"],.vendor-portfolio-page [role="status"]{
+  color:#315D43;
+}
+.vendor-bookings-page .workspace-card small{color:#8A806F;letter-spacing:.06em}
+.vendor-bookings-page .workspace-card ol{color:#55545A}
+.vendor-portfolio-page .workspace-card img{background:#F6F3ED}
+@media(max-width:650px){
+  .vendor-inbox-page,.vendor-bookings-page,.vendor-onboarding-page,.vendor-portfolio-page{padding:0 15px}
+  .vendor-inbox-page>header,.vendor-bookings-page>header,
+  .vendor-onboarding-page>header,.vendor-portfolio-page>header{margin-bottom:24px;padding:15px 0}
+  .vendor-inbox-page>section,.vendor-bookings-page>section,
+  .vendor-onboarding-page>section,.vendor-portfolio-page>section{padding-bottom:36px}
+  .vendor-inbox-page h1,.vendor-bookings-page h1,
+  .vendor-onboarding-page h1,.vendor-portfolio-page h1{font-size:clamp(36px,10vw,48px)}
+}
