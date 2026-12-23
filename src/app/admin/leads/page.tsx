@@ -231,7 +231,7 @@ export default function AdminLeadsPage() {
 
   const visible = leads;
 
-  return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
+  return <main className="wedvira-admin-leads" style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
     <div style={{ maxWidth: 1120, margin: "0 auto" }}>
       <div style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap", marginBottom: 22 }}><a href="/" style={{ display: "inline-flex", gap: 8, alignItems: "center", color: "#526078", textDecoration: "none" }}><ArrowLeft size={16}/> WEDVIRA home</a><a href="/admin/vendor-applications" style={{ color: "#526078", textDecoration: "none", fontSize: 13, fontWeight: 650 }}>Vendor applications →</a><a href="/admin/notifications" style={{ color: "#526078", textDecoration: "none", fontSize: 13, fontWeight: 650 }}>Notification queue →</a></div>
       <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap", marginBottom: 22 }}>
