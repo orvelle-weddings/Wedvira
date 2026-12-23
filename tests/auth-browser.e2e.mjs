@@ -68,6 +68,7 @@ async function signUpAndConfirm(page, email, fullName) {
     "/my-weddings",
     `email confirmation must establish the browser session and return to the app; final URL: ${new URL(page.url()).origin + new URL(page.url()).pathname}; confirmation host: ${confirmationLink.origin}; requested redirect: ${safeRedirect}; callback trace: ${JSON.stringify(callbackTrace)}; Supabase cookie metadata: ${JSON.stringify(sessionCookies)}`
   );
+  console.log("AUTH_CALLBACK_DIAGNOSTICS " + JSON.stringify({ callbackTrace, sessionCookies }));
 }
 
 async function readDraft(page) {
