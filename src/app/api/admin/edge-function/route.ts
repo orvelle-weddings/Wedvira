@@ -31,8 +31,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415, headers: noStore });
     }
     const origin = request.headers.get("origin");
-    if (origin && origin !== request.nextUrl.origin) {
-      return NextResponse.json({ error: "Cross-origin admin requests are not allowed." }, { status: 403, headers: noStore });
+    if (!origin || origin !== request.nextUrl.origin) {
+      return NextResponse.json({ error: "A same-origin browser request is required." }, { status: 403, headers: noStore });
     }
     const raw = await request.text();
     if (new TextEncoder().encode(raw).byteLength > 24_000) {
