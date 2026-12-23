@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { invokeAdminFunction } from "@/lib/admin-edge";
 import { ArrowLeft, ExternalLink, RefreshCw, ShieldCheck, Store } from "lucide-react";
 
 type Application = {
@@ -47,8 +48,8 @@ export default function AdminVendorApplicationsPage() {
       window.location.href = "/login?next=/admin/vendor-applications";
       return;
     }
-    const query = filter === "all" ? "" : "?status=" + encodeURIComponent(filter);
-    const { data, error } = await db.functions.invoke("admin-vendor-applications" + query, { method: "GET" });
+    const query = filter === "all" ? {} : { status: filter };
+    const { data, error } = await invokeAdminFunction("admin-vendor-applications", { method: "GET", query });
     if (error || !data?.ok) {
       setNotice(error?.message || data?.error || "Unable to load vendor applications. Check platform admin access.");
       setLoading(false);
@@ -66,10 +67,7 @@ export default function AdminVendorApplicationsPage() {
     setBusyId(applicationId);
     setNotice("");
     try {
-      const { data, error } = await db.functions.invoke("admin-vendor-applications", {
-        method: "PATCH",
-        body: { application_id: applicationId, decision },
-      });
+      const { data, error } = await invokeAdminFunction("admin-vendor-applications", { method: "PATCH", body: { application_id: applicationId, decision } });
       if (error || !data?.ok) throw new Error(error?.message || data?.error || "Could not update this application.");
       setNotice(decision === "approved"
         ? "Vendor approved. The server-side review workflow has completed."
