@@ -31,7 +31,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415, headers: noStore });
     }
     const origin = request.headers.get("origin");
-    if (!origin || origin !== request.nextUrl.origin) {
+    // Next's internal request URL can use the container bind address (0.0.0.0)
+    // instead of the browser-facing Host header. Compare Origin to the
+    // externally visible host, while honoring the trusted proxy protocol.
+    const host = request.headers.get("host");
+    const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+    const protocol = forwardedProto === "https" || forwardedProto === "http"
+      ? forwardedProto
+      : request.nextUrl.protocol.replace(":", "");
+    const expectedOrigin = host ? `${protocol}://${host}` : request.nextUrl.origin;
+    if (!origin || origin !== expectedOrigin) {
       return NextResponse.json({ error: "A same-origin browser request is required." }, { status: 403, headers: noStore });
     }
     const raw = await request.text();
