@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { invokeAdminFunction } from "@/lib/admin-edge";
 import { ArrowLeft, ArrowRight, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
 
 type Notification = {
@@ -35,7 +36,7 @@ export default function AdminNotificationsPage() {
     if (!db) { setNotice("WEDVIRA connection is unavailable."); setLoading(false); return; }
     const { data: { user }, error: authError } = await db.auth.getUser();
     if (authError || !user) { window.location.href = "/login?next=/admin/notifications"; return; }
-    const { data, error } = await db.functions.invoke("admin-notifications?limit=75", { method: "GET" });
+    const { data, error } = await invokeAdminFunction("admin-notifications", { method: "GET", query: { limit: "75" } });
     if (error || !data?.ok) {
       setNotice(error?.message || data?.error || "Unable to load notification queue. Admin access is required.");
       setLoading(false);
@@ -54,10 +55,7 @@ export default function AdminNotificationsPage() {
     setRetrying(id);
     setNotice("");
     try {
-      const { data, error } = await db.functions.invoke("admin-notifications", {
-        method: "PATCH",
-        body: { id },
-      });
+      const { data, error } = await invokeAdminFunction("admin-notifications", { method: "PATCH", body: { id } });
       if (error || !data?.ok) throw new Error(error?.message || data?.error || "Could not queue this notification for retry.");
       setNotice("Notification queued for retry. Run the queue processor from Enquiry CRM when channel configuration is ready.");
       await load();
