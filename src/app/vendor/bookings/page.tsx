@@ -45,7 +45,7 @@ export default function VendorBookingsPage(){
   setNotice(data?.already_processed?"This booking update was already applied.":`Booking ${booking.booking_reference} updated: ${labels[data?.status||""]||data?.status||"saved"}.`);
   setBusy("");await load();
  }
- return <main className="workspace">
+ return <main className="workspace vendor-bookings-page">
   <header><a href="/vendor/inbox" className="back-link"><ArrowLeft size={15}/> Vendor workspace</a><a href="/" className="back-link">WEDVIRA</a></header>
   <section>
    <div className="eyebrow"><ClipboardList size={14}/> VENDOR BOOKING MANAGEMENT</div>
