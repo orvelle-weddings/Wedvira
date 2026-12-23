@@ -365,7 +365,7 @@ jobs:
           echo "PASS admin proxy rejects cross-origin requests"
 
           admin_response_file="$RUNNER_TEMP/wedvira-admin-response.txt"
-          admin_unauthenticated_status=$(curl --silent --show-error --output "$admin_response_file" --write-out "%{http_code}" -X POST -H "Origin: http://localhost:3000" -H "Content-Type: application/json" --data "$admin_body" http://localhost:3000/api/admin/edge-function)
+          admin_unauthenticated_status=$(curl --silent --show-error --output "$admin_response_file" --write-out "%{http_code}" -X POST -H "Host: localhost:3000" -H "Origin: http://localhost:3000" -H "Content-Type: application/json" --data "$admin_body" http://localhost:3000/api/admin/edge-function)
           if [ "$admin_unauthenticated_status" != "401" ]; then
             echo "Unauthenticated same-origin admin request returned HTTP $admin_unauthenticated_status (expected 401)."
             echo "Admin proxy response body:"
