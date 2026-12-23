@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Sign in",
   robots: { index: false, follow: true, googleBot: { index: false, follow: true } },
-  openGraph: { url: undefined },
+  alternates: {},
+  openGraph: { url: null },
 };
 
 export default function LoginLayout({ children }: Readonly<{ children: React.ReactNode }>) {
