@@ -49,18 +49,24 @@ async function signUpAndConfirm(page, email, fullName) {
     const cookieNames = rawCookies.split(/,(?=\s*[^;,]+=)/)
       .map((entry) => entry.split("=")[0].trim())
       .filter(Boolean);
-    const location = headers.location ? new URL(headers.location, responseUrl.origin).pathname : null;
-    callbackTrace.push({ status: response.status(), location, cookieNames });
+    const location = headers.location ? new URL(headers.location, responseUrl.origin) : null;
+    callbackTrace.push({
+      origin: responseUrl.origin,
+      status: response.status(),
+      location: location ? location.origin + location.pathname : null,
+      cookieNames,
+      responseHeaderNames: Object.keys(headers).filter((name) => ["location", "set-cookie", "cache-control"].includes(name)),
+    });
   });
   await page.goto(link, { waitUntil: "networkidle" });
   await page.waitForURL((url) => url.pathname === "/my-weddings" || url.pathname === "/login", { timeout: 20_000 });
-  const sessionCookieNames = (await page.context().cookies())
+  const sessionCookies = (await page.context().cookies())
     .filter((cookie) => cookie.name.startsWith("sb-"))
-    .map((cookie) => cookie.name);
+    .map(({ name, domain, path, secure, sameSite }) => ({ name, domain, path, secure, sameSite }));
   assert.equal(
     new URL(page.url()).pathname,
     "/my-weddings",
-    `email confirmation must establish the browser session and return to the app; final URL: ${new URL(page.url()).origin + new URL(page.url()).pathname}; confirmation host: ${confirmationLink.origin}; requested redirect: ${safeRedirect}; callback trace: ${JSON.stringify(callbackTrace)}; Supabase cookie names: ${JSON.stringify(sessionCookieNames)}`
+    `email confirmation must establish the browser session and return to the app; final URL: ${new URL(page.url()).origin + new URL(page.url()).pathname}; confirmation host: ${confirmationLink.origin}; requested redirect: ${safeRedirect}; callback trace: ${JSON.stringify(callbackTrace)}; Supabase cookie metadata: ${JSON.stringify(sessionCookies)}`
   );
 }
 
