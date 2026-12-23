@@ -418,3 +418,21 @@ footer .footer-admin-link{border-color:#C6A66A!important;color:#F6F3ED!important
   .vendor-inbox-page h1,.vendor-bookings-page h1,
   .vendor-onboarding-page h1,.vendor-portfolio-page h1{font-size:clamp(36px,10vw,48px)}
 }
+
+
+/* Customer wedding dashboard — refined hierarchy and accessible progress states. */
+.customer-wedding-dashboard{background:#F6F3ED;color:#33343A}
+.customer-wedding-dashboard>section{max-width:960px}
+.customer-wedding-dashboard .eyebrow{color:#9C7437}
+.customer-wedding-dashboard .workspace-links a{min-height:54px;padding:14px 17px;border-radius:11px;font-weight:600}
+.customer-wedding-dashboard .workspace-links a:hover{transform:translateY(-1px);box-shadow:0 8px 20px #101B3110}
+.customer-wedding-dashboard .workspace-card{border-radius:16px}
+.customer-wedding-dashboard .workspace-card h2{font-family:'Playfair Display',Georgia,serif;letter-spacing:-.02em}
+.customer-wedding-dashboard .workspace-card [role="alert"]{background:#FFF0ED!important;color:#8E3429!important;border-color:#E7BDB5!important}
+.customer-wedding-dashboard button:focus-visible,.customer-wedding-dashboard a:focus-visible{outline:2px solid #9C7437;outline-offset:3px}
+.customer-wedding-dashboard button[aria-pressed="true"]{background:#101B31!important;color:#F6F3ED!important;border-color:#C6A66A!important}
+.customer-wedding-dashboard input:disabled,.customer-wedding-dashboard button:disabled{opacity:.6}
+@media(max-width:650px){
+ .customer-wedding-dashboard .workspace-card{padding:18px}
+ .customer-wedding-dashboard .workspace-links a{min-height:50px}
+}
