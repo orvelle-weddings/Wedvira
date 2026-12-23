@@ -36,7 +36,7 @@ async function signUpAndConfirm(page, email, fullName) {
   const link = await confirmationUrlForLatestMessage();
   await page.goto(link, { waitUntil: "networkidle" });
   await page.waitForURL((url) => url.pathname === "/my-weddings" || url.pathname === "/login", { timeout: 20_000 });
-  assert.equal(new URL(page.url()).pathname, "/my-weddings", "email confirmation must establish the browser session and return to the app");
+  assert.equal(new URL(page.url()).pathname, "/my-weddings", `email confirmation must establish the browser session and return to the app; callback URL: ${page.url()}`);
 }
 
 async function readDraft(page) {
