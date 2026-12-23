@@ -28,7 +28,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(target);
   }
 
-  let response = NextResponse.next({ request });
+  // Collect every cookie mutation from the Supabase exchange and apply them
+  // directly to the final redirect. Replacing an intermediate NextResponse
+  // can otherwise discard earlier/chunked auth cookie updates.
+  const cookieUpdates: CookieUpdate[] = [];
   const supabase = createServerClient(
     supabaseUrl,
     supabaseKey,
@@ -36,9 +39,10 @@ export async function GET(request: NextRequest) {
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (values: CookieUpdate[]) => {
-          values.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+          values.forEach(({ name, value, options }) => {
+            request.cookies.set(name, value);
+            cookieUpdates.push({ name, value, options });
+          });
         },
       },
     }
@@ -59,11 +63,14 @@ export async function GET(request: NextRequest) {
     const target = new URL("/login", url.origin);
     target.searchParams.set("error", "auth_callback");
     target.searchParams.set("reason", authError.message.slice(0, 160));
-    return NextResponse.redirect(target);
+    const redirect = NextResponse.redirect(target);
+    cookieUpdates.forEach(({ name, value, options }) => redirect.cookies.set(name, value, options));
+    redirect.headers.set("Cache-Control", "private, no-store");
+    return redirect;
   }
 
   const redirect = NextResponse.redirect(new URL(next, url.origin));
-  response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie.name, cookie.value, cookie));
+  cookieUpdates.forEach(({ name, value, options }) => redirect.cookies.set(name, value, options));
   redirect.headers.set("Cache-Control", "private, no-store");
   return redirect;
 }
