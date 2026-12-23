@@ -253,9 +253,9 @@ jobs:
 
 
   frontend:
-    name: TypeScript, Next.js build and route/PWA smoke tests
+    name: TypeScript, Next.js build, PWA and Auth browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -382,6 +382,72 @@ jobs:
           echo "Validating WEDVIRA install icon assets"
           python scripts/test-pwa-assets.py
 
+      - name: Setup Supabase CLI for isolated Auth tests
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Install pinned Playwright browser runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Start disposable local Supabase Auth and Mailpit stack
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wedvira-auth-e2e/supabase/migrations
+          cp supabase/auth-e2e/config.toml /tmp/wedvira-auth-e2e/supabase/config.toml
+          cp supabase/auth-e2e/seed.sql /tmp/wedvira-auth-e2e/supabase/seed.sql
+          cd /tmp/wedvira-auth-e2e
+          supabase start -x realtime,storage-api,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor
+          status="$(supabase status -o env)"
+          api_url="$(printf '%s\n' "$status" | awk -F= '/^API_URL=/{gsub(/"/,"",$2); print $2}')"
+          anon_key="$(printf '%s\n' "$status" | awk -F= '/^(PUBLISHABLE_KEY|ANON_KEY)=/{gsub(/"/,"",$2); print $2; exit}')"
+          test -n "$api_url"
+          test -n "$anon_key"
+          {
+            echo "WEDVIRA_E2E_SUPABASE_URL=$api_url"
+            echo "WEDVIRA_E2E_SUPABASE_ANON_KEY=$anon_key"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$anon_key"
+          } >> "$GITHUB_ENV"
+
+      - name: Build WEDVIRA against disposable local Auth
+        run: npm run build
+
+      - name: Run browser Auth, confirmation, session and customer isolation tests
+        env:
+          WEDVIRA_E2E_BASE_URL: http://127.0.0.1:3001
+          WEDVIRA_E2E_MAILPIT_URL: http://127.0.0.1:54324
+        run: |
+          set -euo pipefail
+          npm run start -- --port 3001 > /tmp/wedvira-auth-e2e-next.log 2>&1 &
+          echo $! > /tmp/wedvira-auth-e2e-next.pid
+          ready=false
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://127.0.0.1:3001/login >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "true" ]; then
+            cat /tmp/wedvira-auth-e2e-next.log
+            exit 1
+          fi
+          node tests/auth-browser.e2e.mjs
+
+      - name: Stop disposable Supabase and Next.js test services
+        if: always()
+        run: |
+          if [ -f /tmp/wedvira-auth-e2e-next.pid ]; then
+            kill "$(cat /tmp/wedvira-auth-e2e-next.pid)" >/dev/null 2>&1 || true
+          fi
+          if [ -d /tmp/wedvira-auth-e2e ]; then
+            cd /tmp/wedvira-auth-e2e
+            supabase stop || true
+          fi
+
   dependency-security:
     name: Dependency vulnerability audit
     runs-on: ubuntu-latest
@@ -398,3 +464,4 @@ jobs:
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Audit locked dependencies
         run: npm audit --audit-level=high
+
