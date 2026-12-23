@@ -53,7 +53,7 @@ export default function VendorOnboarding() {
     }
   }
 
-  return <main className="workspace">
+  return <main className="workspace vendor-onboarding-page">
     <header><a href="/vendor/join" className="back-link"><ArrowLeft size={15}/> Back</a><a href="/" className="back-link">WEDVIRA</a></header>
     <section>
       <div className="eyebrow"><Store size={14}/> VENDOR REGISTRATION</div>
