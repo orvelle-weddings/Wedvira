@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
 import {
-  Activity, ArrowUpRight, Bell, Bot, BriefcaseBusiness, CheckCircle2,
+  Activity, ArrowUpRight, Bell, BriefcaseBusiness, CheckCircle2,
   CircleAlert, ClipboardList, Database, ExternalLink, Globe, RefreshCw,
   ShieldCheck, Smartphone, Store, Workflow
 } from "lucide-react";
@@ -29,10 +29,9 @@ const metricCards = [
 ];
 
 const shortcuts = [
-  { href: "/admin/leads", title: "Lead CRM", detail: "Review enquiries, follow-ups and consent-aware vendor handoffs.", icon: ClipboardList },
-  { href: "/admin/vendor-applications", title: "Vendor approvals", detail: "Review applications and manage verification.", icon: Store },
-  { href: "/admin/notifications", title: "Notification queue", detail: "Inspect and process queued customer and admin notifications.", icon: Bell },
-  { href: "/ai-commander", title: "AI Commander", detail: "Planning assistant only; system actions are not connected yet.", icon: Bot },
+  { href: "/admin/leads", title: "1. Review new enquiries", detail: "Read each customer request and check consent before assigning a vendor.", icon: ClipboardList },
+  { href: "/admin/vendor-applications", title: "2. Approve vendors", detail: "Verify business details before publishing a professional profile.", icon: Store },
+  { href: "/admin/notifications", title: "3. Check notifications", detail: "Review queued customer and admin messages and confirm delivery.", icon: Bell },
 ];
 
 function LinkCard({ item }: { item: typeof shortcuts[number] }) {
@@ -87,8 +86,8 @@ export default function AdminControlPage() {
 
         <section className="control-hero">
           <div className="control-eyebrow"><Activity size={14}/> CENTRAL OPERATIONS</div>
-          <h1>ONE CONTROL</h1>
-          <p>One workspace for WEDVIRA operations, platform health and launch preparation.</p>
+          <h1>ADMIN CONTROL CENTER</h1>
+          <p>Start with customer enquiries, approve vendors, then check notifications. Your key operations are organised below.</p>
           <div className="control-hero-meta">
             <span><span className={data ? "status-dot good" : "status-dot"}/>{data ? "Admin data connected" : loading ? "Checking secure connection…" : "Connection needs attention"}</span>
             {data?.generated_at && <span>Updated {new Date(data.generated_at).toLocaleString("en-IN")}</span>}
@@ -109,7 +108,7 @@ export default function AdminControlPage() {
         </section>
 
         <section className="control-section">
-          <div className="control-section-head"><div><div className="control-eyebrow">OPERATIONS</div><h2>Control panels</h2></div></div>
+          <div className="control-section-head"><div><div className="control-eyebrow">YOUR DAILY WORKFLOW</div><h2>Start here</h2></div><span className="control-section-note">Follow these steps in order</span></div>
           <div className="control-shortcuts">{shortcuts.map((item) => <LinkCard key={item.href} item={item}/>)}</div>
         </section>
 
@@ -118,8 +117,8 @@ export default function AdminControlPage() {
           <div className="control-pipeline">
             <a href="https://github.com/orvelle-weddings/Wedvira/actions" target="_blank" rel="noreferrer"><Workflow size={20}/><span><b>GitHub CI</b><small>Type checks, database tests, security audit and build verification.</small></span><ExternalLink size={15}/></a>
             <a href="https://vercel.com/jivman09-6872/wedvira" target="_blank" rel="noreferrer"><Globe size={20}/><span><b>Vercel · wedvira</b><small>Preview and deployment history.</small></span><ExternalLink size={15}/></a>
-            <a href="https://vercel.com/jivman09-6872/wedvira-new" target="_blank" rel="noreferrer"><Globe size={20}/><span><b>Vercel · wedvira-new</b><small>Second project connected to the same repository; primary project still needs confirmation.</small></span><ExternalLink size={15}/></a>
-            <a href="https://play.google.com/console/" target="_blank" rel="noreferrer"><Smartphone size={20}/><span><b>Google Play Console</b><small>Android release preparation and store submission.</small></span><ExternalLink size={15}/></a>
+            <a href="https://www.wedvira.com" target="_blank" rel="noreferrer"><Globe size={20}/><span><b>Live WEDVIRA website</b><small>Open the customer-facing website.</small></span><ExternalLink size={15}/></a>
+            <a href="https://www.wedvira.com/manifest.webmanifest" target="_blank" rel="noreferrer"><Smartphone size={20}/><span><b>Android app · PWA manifest</b><small>Check the install metadata used by Android Chrome.</small></span><ExternalLink size={15}/></a>
           </div>
           <div className="control-release-note"><ShieldCheck size={17}/><span>Release safety is enabled: this dashboard does not deploy to production, modify billing, or submit an app. Those actions stay behind explicit owner approval.</span></div>
         </section>
