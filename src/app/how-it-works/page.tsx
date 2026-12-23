@@ -10,7 +10,7 @@ const steps = [
 ];
 
 export default function HowItWorksPage() {
-  return <main style={{minHeight:"100vh",background:"#f7f4ee",color:"#18243a"}}>
+  return <main className="wedvira-how" style={{minHeight:"100vh",background:"#f7f4ee",color:"#18243a"}}>
     <header style={{maxWidth:1080,margin:"auto",padding:"24px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
       <a href="/" style={{fontFamily:"Georgia,serif",fontSize:22,letterSpacing:".12em",color:"inherit",textDecoration:"none"}}>WEDVIRA</a>
       <nav style={{display:"flex",gap:18,fontSize:13}}><a href="/vendors">Explore vendors</a><a href="/enquire">Get matches</a><a href="/login">Sign in</a></nav>
