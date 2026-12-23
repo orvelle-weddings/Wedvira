@@ -749,3 +749,128 @@ input,select,textarea {font:inherit;max-width:100%}
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Screenshot-driven mobile corrections: contrast, controls, spacing and safe areas. */
+.vendor-join {
+  background:linear-gradient(135deg,#101B31,#182944)!important;
+  color:#F6F3ED!important;
+  min-height:100svh!important;
+  padding:24px clamp(18px,5vw,64px)!important;
+}
+.vendor-join .back-link,.vendor-join .eyebrow {color:#D6BC8C!important}
+.vendor-join h1 {color:#F6F3ED!important}
+.vendor-join h1 em {color:#D6BC8C!important}
+.vendor-join section>p {color:#E0E4EA!important}
+.vendor-join .join-benefits {color:#F0E9DC!important}
+.vendor-join .join-benefits svg {color:#D6BC8C!important;flex:0 0 auto}
+.vendor-join .join-button {background:#C6A66A!important;color:#101B31!important;border:1px solid #C6A66A!important}
+.vendor-join section>small {color:#E0E4EA!important}
+.vendor-join section>small a {color:#F0D7A6!important}
+@media(max-width:650px) {
+  .vendor-join {display:block!important;padding:22px 20px 42px!important}
+  .vendor-join section {width:100%!important;max-width:620px!important;margin:38px auto 0!important}
+  .vendor-join h1 {font-size:clamp(42px,11vw,58px)!important;line-height:1.04!important;letter-spacing:-1.3px!important}
+  .vendor-join section>p {font-size:15px!important;line-height:1.75!important}
+  .vendor-join .join-benefits {font-size:14px!important;line-height:1.5!important;gap:16px!important}
+  .vendor-join .join-button {width:100%!important;min-height:54px!important;justify-content:space-between!important}
+}
+
+/* Enquiry actions: replace browser-default grey buttons with accessible brand actions. */
+.workspace form.workspace-card button {
+  min-height:48px!important;
+  padding:12px 16px!important;
+  border:1px solid #C6A66A!important;
+  border-radius:5px!important;
+  background:#101B31!important;
+  color:#F6F3ED!important;
+  font:600 14px/1.35 'DM Sans',sans-serif!important;
+  cursor:pointer!important;
+  box-shadow:0 5px 14px #101B3114!important;
+}
+.workspace form.workspace-card button:hover:not(:disabled) {
+  background:#233653!important;
+  border-color:#D6BC8C!important;
+}
+.workspace form.workspace-card button:disabled {
+  opacity:.58!important;
+  cursor:wait!important;
+}
+.workspace form.workspace-card button[aria-pressed="true"] {
+  background:#C6A66A!important;
+  color:#101B31!important;
+  border-color:#9C7437!important;
+}
+.workspace form.workspace-card button[type="submit"] {
+  width:100%!important;
+  min-height:56px!important;
+  justify-content:center!important;
+  gap:12px!important;
+  background:#C6A66A!important;
+  color:#101B31!important;
+  font-size:15px!important;
+}
+.workspace form.workspace-card button[type="submit"]:hover:not(:disabled) {background:#D8BD87!important}
+.workspace form.workspace-card label {color:#33343A!important;font-size:14px!important;line-height:1.5!important}
+.workspace form.workspace-card label span {color:#555A62!important;font-size:13px!important}
+.workspace form.workspace-card input:not([type="checkbox"]),.workspace form.workspace-card select,.workspace form.workspace-card textarea {
+  color:#252A33!important;background:#fff!important;border:1px solid #D8D0C2!important;border-radius:5px!important;
+}
+.workspace form.workspace-card input::placeholder,.workspace form.workspace-card textarea::placeholder {color:#777B82!important;opacity:1!important}
+.workspace form.workspace-card input:focus,.workspace form.workspace-card select:focus,.workspace form.workspace-card textarea:focus {
+  outline:2px solid #C6A66A!important;outline-offset:2px!important;
+}
+.workspace form.workspace-card fieldset {min-width:0!important;background:#FBF9F5!important}
+.workspace form.workspace-card fieldset legend {color:#101B31!important}
+.workspace form.workspace-card small {color:#666B73!important;line-height:1.6!important}
+.workspace form.workspace-card [role="status"] {color:#8B3F35!important;background:#FFF1ED!important;padding:12px!important;border-radius:5px!important}
+.workspace>header {align-items:center!important;gap:12px!important;flex-wrap:wrap!important}
+.workspace>header a {color:#E8E1D5!important;text-decoration:none!important}
+.workspace>header a:hover {color:#D6BC8C!important}
+.workspace>header a:last-child {padding:8px 0}
+@media(max-width:650px) {
+  .workspace form.workspace-card {gap:18px!important;padding:18px!important}
+  .workspace form.workspace-card>div[style*="display: flex"] {gap:9px!important}
+  .workspace form.workspace-card button {font-size:13px!important}
+  .workspace form.workspace-card button[type="button"] {max-width:100%!important}
+  .workspace form.workspace-card input[type="checkbox"] {flex:0 0 20px!important;width:20px!important;height:20px!important}
+  .workspace form.workspace-card textarea {min-height:110px!important}
+  .workspace form.workspace-card fieldset>div[style*="grid-template-columns"] {grid-template-columns:1fr!important}
+}
+
+/* Install prompt: keep clear of device safe areas; forms suppress it entirely. */
+.wedvira-install-prompt {
+  bottom:max(14px,env(safe-area-inset-bottom))!important;
+  padding:14px 16px!important;
+  border-radius:8px!important;
+  max-width:min(520px,calc(100vw - 24px))!important;
+  gap:12px!important;
+}
+.wedvira-install-prompt button {min-height:42px!important;border-radius:4px!important}
+@media(max-width:650px) {
+  .wedvira-install-prompt {left:12px!important;right:12px!important;bottom:max(12px,env(safe-area-inset-bottom))!important}
+}
+
+/* Hero anchor offset and footer contact hierarchy. */
+#discover,#how {scroll-margin-top:84px!important}
+footer .footer-contact {grid-column:1/-1!important;justify-self:start!important;text-align:left!important;width:100%!important;gap:11px!important}
+footer .footer-contact strong {display:block!important;margin-bottom:3px!important}
+footer .footer-contact a {display:block!important;width:max-content!important;max-width:100%!important;overflow-wrap:anywhere!important}
+footer .footer-contact .footer-admin-link {display:inline-flex!important;width:auto!important;margin-top:8px!important}
+@media(max-width:650px) {
+  footer {grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
+  footer .footer-contact {grid-column:1!important;justify-self:stretch!important}
+  footer .footer-contact a {width:fit-content!important}
+  footer .footer-links {display:flex!important;flex-wrap:wrap!important;gap:12px 18px!important}
+  .hero {scroll-margin-top:76px!important}
+  .hero h1 {margin-top:22px!important;line-height:1.04!important}
+  .topbar {scroll-margin-top:0!important}
+  .category-list {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 16px!important}
+  .category-list a {min-width:0!important;gap:8px!important;font-size:12px!important;line-height:1.4!important}
+  .category-list a svg {flex:0 0 auto!important}
+}
+
+/* Give floating third-party controls a dedicated safe edge rather than hiding accessibility tools. */
+@media(max-width:650px) {
+  .workspace,.vendor-join,.directory,.pricing-page,.legal-page {scroll-padding-bottom:110px!important}
+}
