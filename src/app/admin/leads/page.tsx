@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "@/lib/supabase";
+import { invokeAdminFunction } from "@/lib/admin-edge";
 import { ArrowLeft, RefreshCw, ShieldCheck, ShieldAlert, Search } from "lucide-react";
 import { weddingCategoryLabel } from "@/lib/wedvira-categories";
 
@@ -84,8 +85,10 @@ export default function AdminLeadsPage() {
         return;
       }
       const params = new URLSearchParams({ page: String(page), limit: "25", status: status === "all" ? "" : status, search, event_type: eventTypeFilter, event_date: eventDateFilter, city: cityFilter, budget_min: budgetMinFilter, budget_max: budgetMaxFilter });
-      const endpoint = "admin-leads?" + params.toString();
-      const { data, error } = await db.functions.invoke(endpoint, { method: "GET" });
+      const { data, error } = await invokeAdminFunction("admin-leads", {
+        method: "GET",
+        query: Object.fromEntries(params.entries()),
+      });
       if (error) throw new Error(error.message || "Unable to load CRM. Your account may not have admin access.");
       if (!data?.ok) throw new Error(data?.error || "Unable to load CRM.");
       setLeads(Array.isArray(data.leads) ? data.leads : []);
@@ -109,10 +112,7 @@ export default function AdminLeadsPage() {
     setProcessingNotifications(true);
     setNotificationNotice("");
     try {
-      const { data, error } = await db.functions.invoke("notification-worker", {
-        method: "POST",
-        body: { limit: 25 },
-      });
+      const { data, error } = await invokeAdminFunction("notification-worker", { method: "POST", body: { limit: 25 } });
       if (error) throw error;
       if (!data?.ok || !data?.summary) throw new Error(data?.error || "Notification queue could not be processed.");
       const result = data.summary;
@@ -135,10 +135,7 @@ export default function AdminLeadsPage() {
     setSaving(id);
     setNotice("");
     try {
-      const { data, error } = await db.functions.invoke("admin-leads", {
-        method: "PATCH",
-        body: { lead_id: id, ...patch },
-      });
+      const { data, error } = await invokeAdminFunction("admin-leads", { method: "PATCH", body: { lead_id: id, ...patch } });
       if (error) throw new Error(error.message || "Could not save this enquiry.");
       if (data?.error) throw new Error(data.error);
       await load();
@@ -155,7 +152,7 @@ export default function AdminLeadsPage() {
     setHandoffLoading(leadId);
     setNotice("");
     try {
-      const { data, error } = await db.functions.invoke("admin-lead-handoff?lead_id=" + encodeURIComponent(leadId), { method: "GET" });
+      const { data, error } = await invokeAdminFunction("admin-lead-handoff", { method: "GET", query: { lead_id: leadId } });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || "Could not load vendor matches.");
       setHandoffData(current => ({ ...current, [leadId]: { matches: data.matches ?? [], handoffs: data.handoffs ?? [] } }));
     } catch (error) {
@@ -171,7 +168,7 @@ export default function AdminLeadsPage() {
     setHandoffLoading(leadId);
     setNotice("");
     try {
-      const { data, error } = await db.functions.invoke("match-wedding-lead", { body: { lead_id: leadId } });
+      const { data, error } = await invokeAdminFunction("match-wedding-lead", { method: "POST", body: { lead_id: leadId } });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || "Vendor matching failed.");
       await loadHandoffOptions(leadId);
       setNotice(data?.requires_consent ? "Vendor matching blocked: customer sharing consent is required." : "Vendor matching refreshed.");
@@ -188,7 +185,7 @@ export default function AdminLeadsPage() {
     setHandoffLoading(leadId);
     setNotice("");
     try {
-      const { data, error } = await db.functions.invoke("admin-lead-handoff", { body: { lead_id: leadId, vendor_id: vendorId } });
+      const { data, error } = await invokeAdminFunction("admin-lead-handoff", { method: "POST", body: { lead_id: leadId, vendor_id: vendorId } });
       if (error || !data?.ok) throw new Error(data?.error || error?.message || "Vendor handoff failed.");
       await loadHandoffOptions(leadId);
       setNotice("Lead shared with the selected vendor. Customer consent was verified.");
@@ -209,7 +206,8 @@ export default function AdminLeadsPage() {
     setConversionLoading(lead.id);
     setNotice("");
     try {
-      const { data, error } = await db.functions.invoke("convert-consented-lead", {
+      const { data, error } = await invokeAdminFunction("convert-consented-lead", {
+        method: "POST",
         body: {
           lead_id: lead.id,
           customer_user_id: customerUserId,
