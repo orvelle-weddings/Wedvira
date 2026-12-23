@@ -254,7 +254,7 @@ jobs:
 
   frontend:
     name: TypeScript, Next.js build, PWA and Auth browser tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - name: Checkout
