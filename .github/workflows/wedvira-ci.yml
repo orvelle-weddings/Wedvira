@@ -385,7 +385,7 @@ jobs:
       - name: Setup Supabase CLI for isolated Auth tests
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.67.1
 
       - name: Install pinned Playwright browser runner
         run: |
