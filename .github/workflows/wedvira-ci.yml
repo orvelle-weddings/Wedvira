@@ -108,7 +108,7 @@ jobs:
       - name: Apply quote write authorization migration to isolated database
         run: |
           docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
-            < supabase/migrations/20261222120000_restrict_quote_inserts_to_edge_function.sql
+            < supabase/migrations/20261222194900_restrict_quote_inserts_to_edge_function.sql
 
       - name: Apply customer workspace RLS repair to isolated database
         run: |
@@ -125,8 +125,8 @@ jobs:
             exit 1
           fi
           passed=$(printf '%s\n' "$output" | grep -c '^ok ' || true)
-          if [ "$passed" -ne 3 ] || ! printf '%s\n' "$output" | grep -q "1..3"; then
-            echo "Expected 3 customer workspace RLS assertions; observed $passed."
+          if [ "$passed" -ne 6 ] || ! printf '%s\n' "$output" | grep -q "1..6"; then
+            echo "Expected 6 customer workspace RLS assertions; observed $passed."
             exit 1
           fi
 
