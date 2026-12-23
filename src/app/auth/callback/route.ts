@@ -62,7 +62,6 @@ export async function GET(request: NextRequest) {
   if (authError) {
     const target = new URL("/login", url.origin);
     target.searchParams.set("error", "auth_callback");
-    target.searchParams.set("reason", authError.message.slice(0, 160));
     const redirect = NextResponse.redirect(target);
     cookieUpdates.forEach(({ name, value, options }) => redirect.cookies.set(name, value, options));
     redirect.headers.set("Cache-Control", "private, no-store");
