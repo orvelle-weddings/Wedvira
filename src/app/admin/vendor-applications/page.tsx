@@ -48,7 +48,7 @@ export default function AdminVendorApplicationsPage() {
       window.location.href = "/login?next=/admin/vendor-applications";
       return;
     }
-    const query = filter === "all" ? {} : { status: filter };
+    const query: Record<string, string> = filter === "all" ? {} : { status: filter };
     const { data, error } = await invokeAdminFunction("admin-vendor-applications", { method: "GET", query });
     if (error || !data?.ok) {
       setNotice(error?.message || data?.error || "Unable to load vendor applications. Check platform admin access.");
