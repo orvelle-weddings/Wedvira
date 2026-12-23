@@ -436,3 +436,45 @@ footer .footer-admin-link{border-color:#C6A66A!important;color:#F6F3ED!important
  .customer-wedding-dashboard .workspace-card{padding:18px}
  .customer-wedding-dashboard .workspace-links a{min-height:50px}
 }
+
+
+/* WEDVIRA design consistency pass — editorial information and admin workspaces. */
+.wedvira-how{min-height:100vh;background:#F6F3ED;color:#33343A}
+.wedvira-how>header{max-width:1180px!important;padding:22px 28px!important;border-bottom:1px solid #E8DFD0}
+.wedvira-how>header>a{font-family:'Playfair Display',Georgia,serif!important;font-size:22px!important;letter-spacing:.14em!important;color:#101B31!important}
+.wedvira-how>header nav{gap:24px!important;flex-wrap:wrap}
+.wedvira-how>header nav a{color:#4F5360!important;text-decoration:none}
+.wedvira-how>header nav a:hover{color:#9C7437!important}
+.wedvira-how>section:first-of-type{max-width:1040px!important;padding:88px 24px 52px!important}
+.wedvira-how>section:first-of-type>div:first-child{color:#9C7437!important;font-weight:700}
+.wedvira-how>section:first-of-type h1{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important;letter-spacing:-.035em!important}
+.wedvira-how>section:first-of-type h1 i{color:#9C7437!important}
+.wedvira-how>section:first-of-type p{color:#686970!important;font-size:15px!important}
+.wedvira-how>section:first-of-type>a{background:#C6A66A!important;color:#101B31!important;border-radius:3px!important;font-weight:700}
+.wedvira-how>section:nth-of-type(2){max-width:1120px!important;margin:24px auto 90px!important;gap:18px!important}
+.wedvira-how>section:nth-of-type(2)>article{border:1px solid #E8DFD0!important;border-radius:3px!important;padding:28px!important;box-shadow:0 12px 30px #101B3109}
+.wedvira-how>section:nth-of-type(2)>article h2{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important}
+.wedvira-how>section:nth-of-type(2)>article p{color:#686970!important;line-height:1.8!important}
+.wedvira-how>section:nth-of-type(2)>article>div{color:#9C7437!important}
+.wedvira-how>footer{background:#101B31!important;color:#E8E1D5!important;border-color:#ffffff24!important}
+@media(max-width:650px){.wedvira-how>header{align-items:flex-start!important;gap:14px!important;flex-direction:column!important}.wedvira-how>header nav{gap:14px!important}.wedvira-how>section:first-of-type{padding:54px 22px 30px!important}.wedvira-how>section:nth-of-type(2){margin:18px auto 55px!important;padding:0 18px!important}}
+
+.wedvira-admin-applications,.wedvira-admin-notifications,.wedvira-admin-leads{min-height:100vh!important;background:#F6F3ED!important;color:#33343A!important;padding:28px 18px 60px!important}
+.wedvira-admin-applications>div,.wedvira-admin-notifications>div,.wedvira-admin-leads>div{max-width:1120px!important}
+.wedvira-admin-applications h1,.wedvira-admin-notifications h1,.wedvira-admin-leads h1{font:500 clamp(30px,4vw,42px)/1.12 'Playfair Display',Georgia,serif!important;letter-spacing:-.025em!important;color:#101B31!important}
+.wedvira-admin-applications h2,.wedvira-admin-notifications h2,.wedvira-admin-leads h2{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important}
+.wedvira-admin-applications article,.wedvira-admin-applications section,.wedvira-admin-notifications article,.wedvira-admin-notifications section,.wedvira-admin-leads article,.wedvira-admin-leads section{border-color:#E8DFD0!important}
+.wedvira-admin-applications article,.wedvira-admin-applications section,.wedvira-admin-notifications article,.wedvira-admin-notifications section,.wedvira-admin-leads article,.wedvira-admin-leads section{box-shadow:0 10px 28px #101B3109}
+.wedvira-admin-applications button,.wedvira-admin-notifications button,.wedvira-admin-leads button{min-height:42px;border-radius:7px!important}
+.wedvira-admin-applications button[aria-pressed="true"]{background:#101B31!important;border-color:#C6A66A!important;color:#fff!important}
+.wedvira-admin-applications button:not(:disabled):hover,.wedvira-admin-notifications button:not(:disabled):hover,.wedvira-admin-leads button:not(:disabled):hover{filter:brightness(.97)}
+.wedvira-admin-applications a,.wedvira-admin-notifications a,.wedvira-admin-leads a{color:#8B672F!important;text-underline-offset:3px}
+.wedvira-admin-applications [role="status"],.wedvira-admin-notifications [role="status"],.wedvira-admin-leads [role="status"]{border-radius:8px!important}
+.wedvira-admin-applications article>div:first-child h2{font-size:22px!important}
+.wedvira-admin-notifications article{padding:20px!important}
+.wedvira-admin-notifications section[aria-label="Notification summary"] article{border-radius:3px!important}
+.wedvira-admin-notifications section>div:first-child{color:#101B31}
+.wedvira-admin-leads input,.wedvira-admin-leads select,.wedvira-admin-leads textarea{border-color:#D8D0C2!important;border-radius:7px!important}
+.wedvira-admin-leads input:focus,.wedvira-admin-leads select:focus,.wedvira-admin-leads textarea:focus{outline:2px solid #C6A66A!important;outline-offset:1px}
+@media(max-width:650px){.wedvira-admin-applications,.wedvira-admin-notifications,.wedvira-admin-leads{padding:20px 14px 40px!important}.wedvira-admin-applications article,.wedvira-admin-notifications article{padding:15px!important}}
+
