@@ -379,6 +379,7 @@ jobs:
           echo "PASS 192px install icon"
           curl --fail --silent http://127.0.0.1:3000/icons/wedvira-512.png >/dev/null
           echo "PASS 512px install icon"
+          echo "Validating WEDVIRA install icon assets"
           python scripts/test-pwa-assets.py
 
   dependency-security:
