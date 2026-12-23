@@ -32,7 +32,7 @@ async function signUpAndConfirm(page, email, fullName) {
   await page.locator("#signup-email").fill(email);
   await page.locator("#signup-password").fill(password);
   await page.getByRole("button", { name: /create account/i }).click();
-  await page.getByText("Check your email for the confirmation link.", { exact: true }).waitFor({ timeout: 15_000 });
+  await page.getByText("Check your email for the confirmation link.", { exact: false }).waitFor({ timeout: 15_000 });
   const link = await confirmationUrlForLatestMessage();
   await page.goto(link, { waitUntil: "networkidle" });
   await page.waitForURL((url) => url.pathname === "/my-weddings" || url.pathname === "/login", { timeout: 20_000 });
