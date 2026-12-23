@@ -137,9 +137,23 @@ try {
   const signedInAgain = await readDraft(pageA);
   assert.deepEqual(signedInAgain.body.draft.draft_data, draftA, "password login restores the correct customer-owned draft");
 
+  // Verify the password-free sign-in option uses a real Supabase email link
+  // and restores the same account without creating a new user.
+  await contextA.clearCookies();
+  await pageA.goto(`${baseUrl}/login`);
+  await pageA.locator("#login-email").fill(emailA);
+  await pageA.getByRole("button", { name: /email me a secure sign-in link/i }).click();
+  await pageA.getByText("If an account exists for this email", { exact: false }).waitFor({ timeout: 15_000 });
+  const magicLink = await confirmationUrlForLatestMessage();
+  await pageA.goto(magicLink, { waitUntil: "networkidle" });
+  await pageA.waitForURL((url) => url.pathname === "/my-weddings", { timeout: 20_000 });
+  const magicSignedIn = await readDraft(pageA);
+  assert.deepEqual(magicSignedIn.body.draft.draft_data, draftA, "magic-link login restores the existing customer-owned draft");
+
   console.log("PASS real GoTrue signup and email confirmation through local Mailpit");
   console.log("PASS Next.js Auth callback and browser cookie session");
   console.log("PASS authenticated session survives reload and password re-login");
+  console.log("PASS password-free magic-link login through local Mailpit without creating a duplicate account");
   console.log("PASS Customer A save/resume and Customer B read/write isolation");
   await contextA.close();
   await contextB.close();
