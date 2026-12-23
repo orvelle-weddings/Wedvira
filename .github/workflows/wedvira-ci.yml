@@ -417,7 +417,7 @@ jobs:
 
       - name: Run browser Auth, confirmation, session and customer isolation tests
         env:
-          WEDVIRA_E2E_BASE_URL: http://127.0.0.1:3001
+          WEDVIRA_E2E_BASE_URL: http://localhost:3001
           WEDVIRA_E2E_MAILPIT_URL: http://127.0.0.1:54324
         run: |
           set -euo pipefail
@@ -425,7 +425,7 @@ jobs:
           echo $! > /tmp/wedvira-auth-e2e-next.pid
           ready=false
           for attempt in $(seq 1 45); do
-            if curl --fail --silent http://127.0.0.1:3001/login >/dev/null; then
+            if curl --fail --silent http://localhost:3001/login >/dev/null; then
               ready=true
               break
             fi
