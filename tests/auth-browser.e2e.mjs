@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const baseUrl = process.env.WEDVIRA_E2E_BASE_URL ?? "http://127.0.0.1:3001";
+const baseUrl = process.env.WEDVIRA_E2E_BASE_URL ?? "http://localhost:3001";
 const mailpitUrl = process.env.WEDVIRA_E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
 const password = "Local-E2E-Only-Password-2026!";
 const browser = await chromium.launch({ headless: true });
