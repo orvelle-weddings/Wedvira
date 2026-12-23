@@ -82,7 +82,7 @@ export default function AdminVendorApplicationsPage() {
     }
   }
 
-  return <main style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
+  return <main className="wedvira-admin-applications" style={{ minHeight: "100vh", background: "#f5f6f8", color: "#18243a", padding: "28px 18px 60px" }}>
     <div style={{ maxWidth: 1120, margin: "0 auto" }}>
       <a href="/admin/leads" style={{ display: "inline-flex", gap: 8, alignItems: "center", color: "#526078", textDecoration: "none", marginBottom: 22 }}>
         <ArrowLeft size={16}/> Enquiry CRM
