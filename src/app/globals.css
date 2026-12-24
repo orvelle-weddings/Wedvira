@@ -874,3 +874,21 @@ footer .footer-contact .footer-admin-link {display:inline-flex!important;width:a
 @media(max-width:650px) {
   .workspace,.vendor-join,.directory,.pricing-page,.legal-page {scroll-padding-bottom:110px!important}
 }
+
+
+/* WCAG 2.1 AA targeted fixes from Preview axe-core audit (2026-12-24). */
+#how > div > .eyebrow { color:#76521F!important; }
+.intro h2 em { color:#33343A!important; }
+.feature-no,.feature a { color:#76521F!important; }
+.categories { background:#101B31!important; }
+.categories .section-heading .eyebrow,
+.categories .section-heading > a,
+.categories .category-list a span { color:#D8BD87!important; }
+.directory-intro .eyebrow { color:#D8BD87!important; }
+.legal-eyebrow { color:#76521F!important; }
+.legal-page a[href^="mailto:"],.legal-page a[href^="tel:"] {
+  color:#76521F!important;
+  text-decoration:underline!important;
+  text-decoration-thickness:1px;
+  text-underline-offset:3px;
+}
