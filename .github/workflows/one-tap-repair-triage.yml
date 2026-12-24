@@ -1,0 +1,139 @@
+name: WEDVIRA One-Tap Repair Triage
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Short description of the problem (optional)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wedvira-one-tap-triage-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    name: Collect diagnostics and run safe checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout approved branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Run diagnostics without modifying the repository
+        id: diagnostics
+        shell: bash
+        env:
+          REPORTED_REASON: ${{ inputs.reason }}
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+        run: |
+          set -uo pipefail
+          mkdir -p repair-report
+          failed=0
+
+          {
+            echo "# WEDVIRA One-Tap Repair Triage"
+            echo
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Ref: ${GITHUB_REF}"
+            echo "- Trigger: manual workflow dispatch"
+            echo "- User-reported problem: ${REPORTED_REASON:-Not provided}"
+            echo
+            echo "Diagnostic only: no repository edits, commits, pushes, merges, deployments, or production access."
+          } > repair-report/summary.md
+
+          run_check() {
+            label="$1"
+            shift
+            log="repair-report/${label}.log"
+            echo "## ${label}" >> repair-report/summary.md
+            "$@" > "$log" 2>&1
+            status=$?
+            cat "$log" >> repair-report/summary.md
+            if [ "$status" -eq 0 ]; then
+              echo "RESULT: PASS" >> repair-report/summary.md
+            else
+              echo "RESULT: FAIL (exit $status)" >> repair-report/summary.md
+              failed=1
+            fi
+            echo >> repair-report/summary.md
+          }
+
+          run_check "runtime-versions" bash -lc 'node --version && npm --version && deno --version && docker --version'
+          run_check "dependency-install" npm ci --no-audit --no-fund
+          if [ -d node_modules ]; then
+            run_check "typescript" npx tsc --noEmit
+            run_check "production-build" npm run build
+          else
+            echo "Dependency install failed; TypeScript and build checks were skipped." >> repair-report/summary.md
+            failed=1
+          fi
+
+          run_check "edge-function-typecheck" deno check \
+            supabase/functions/admin-leads/index.ts \
+            supabase/functions/admin-notifications/index.ts \
+            supabase/functions/customer-accept-quote/index.ts \
+            supabase/functions/customer-quotes/index.ts \
+            supabase/functions/vendor-submit-quote/index.ts \
+            supabase/functions/vendor-update-booking-status/index.ts \
+            supabase/functions/match-wedding-lead/index.ts \
+            supabase/functions/public-lead-intake/index.ts \
+            supabase/functions/admin-lead-handoff/index.ts \
+            supabase/functions/convert-consented-lead/index.ts \
+            supabase/functions/vendor-lead-inbox/index.ts \
+            supabase/functions/notification-worker/index.ts \
+            supabase/functions/razorpay-create-order/index.ts \
+            supabase/functions/razorpay-webhook/index.ts \
+            supabase/functions/vendor-respond-booking/index.ts \
+            supabase/functions/advance-booking-status/index.ts
+
+          run_check "edge-function-tests" deno test \
+            supabase/functions/match-wedding-lead/consent_test.ts \
+            supabase/functions/public-lead-intake/consent_test.ts \
+            supabase/functions/convert-consented-lead/eligibility_test.ts \
+            supabase/functions/lead-source-webhook/contract_test.ts \
+            supabase/functions/_shared/lead-handoff_test.ts \
+            supabase/functions/_shared/booking-validation_test.ts \
+            supabase/functions/_shared/razorpay-security_test.ts \
+            supabase/functions/_shared/notification-idempotency_test.ts
+
+          echo "diagnostics_exit_code=$failed" >> "$GITHUB_OUTPUT"
+          if [ "$failed" -eq 0 ]; then
+            echo "All configured diagnostic checks passed."
+          else
+            echo "One or more diagnostic checks failed; see the uploaded report."
+          fi
+
+      - name: Upload diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wedvira-one-tap-repair-report-${{ github.run_id }}
+          path: repair-report/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Mark failed diagnostics
+        if: steps.diagnostics.outputs.diagnostics_exit_code == '1'
+        run: |
+          echo "WEDVIRA diagnostic checks failed. Download the repair-report artifact for evidence."
+          exit 1
