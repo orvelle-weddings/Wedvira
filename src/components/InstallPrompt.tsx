@@ -36,7 +36,7 @@ export default function InstallPrompt() {
     setInstallEvent(null);
   };
   return (
-    <aside className="wedvira-install-prompt" role="region" aria-label="Install WEDVIRA" style={{position:"fixed",zIndex:50,left:12,right:12,bottom:"max(12px, env(safe-area-inset-bottom))",maxWidth:520,margin:"0 auto",padding:"13px 15px",background:"#101b31",color:"#f6f4ef",border:"1px solid #b8a17a",boxShadow:"0 10px 35px #101b3140",display:"flex",alignItems:"center",gap:12}}>
+    <aside className="wedvira-install-prompt" role="region" aria-label="Install WEDVIRA" style={{position:"relative",zIndex:50,width:"calc(100% - 24px)",maxWidth:520,margin:"24px auto",padding:"13px 15px",background:"#101b31",color:"#f6f4ef",border:"1px solid #b8a17a",boxShadow:"0 10px 35px #101b3140",display:"flex",alignItems:"center",gap:12}}>
       <div style={{flex:1}}>
         <strong style={{display:"block",fontSize:13,letterSpacing:1}}>WEDVIRA APP</strong>
         <span style={{fontSize:11,opacity:.82}}>Add to your home screen for quick access.</span>
