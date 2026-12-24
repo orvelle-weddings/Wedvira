@@ -142,12 +142,12 @@ export default function EnquiryPage() {
 
         <div>
           <strong>1. Which functions are you planning?</strong>
-          <p style={{fontSize:13,opacity:.75,margin:"5px 0 10px"}}>Select all that apply.</p>
+          <p style={{fontSize:13,color:"#555B64",margin:"5px 0 10px"}}>Select all that apply.</p>
           <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
             {EVENT_OPTIONS.map(type=><button type="button" key={type} onClick={()=>toggleEvent(type)} aria-pressed={eventTypes.includes(type)} style={{border:"1px solid #a99b86",borderRadius:22,padding:"10px 14px",background:eventTypes.includes(type)?"#e8dfd0":"transparent",color:eventTypes.includes(type)?"#182338":"inherit",fontWeight:eventTypes.includes(type)?700:500}}>{eventTypes.includes(type)?"✓ ":""}{type}</button>)}
           </div>
           <div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><input aria-label="Custom function name" maxLength={60} value={customEvent} onChange={e=>setCustomEvent(e.target.value)} placeholder="Add another function" style={{flex:"1 1 180px"}}/><button type="button" onClick={addCustomEvent} disabled={!customEvent.trim()||eventTypes.length>=20}>Add function</button></div>
-          <small style={{opacity:.75}}>Choose up to 20 functions. Custom functions are supported.</small>
+          <small style={{color:"#555B64"}}>Choose up to 20 functions. Custom functions are supported.</small>
         </div>
 
         {eventTypes.length>0&&<div style={{display:"grid",gap:14}}>
