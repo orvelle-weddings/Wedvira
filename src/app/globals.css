@@ -892,3 +892,8 @@ footer .footer-contact .footer-admin-link {display:inline-flex!important;width:a
   text-decoration-thickness:1px;
   text-underline-offset:3px;
 }
+
+
+/* WEDVIRA — final targeted directory contrast corrections from local axe retest. */
+.results-toolbar .eyebrow { color:#76521F!important; }
+.empty-state > a[href$="join"] { color:#76521F!important; }
