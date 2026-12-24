@@ -504,7 +504,7 @@ body:has(.hero) .hero{background:linear-gradient(110deg,#101B31 0%,#16243A 100%)
 .feature-icon,.feature-no{color:#A27B3F!important}
 .feature h3{font-family:'Playfair Display',Georgia,serif!important;color:#101B31!important}
 .categories{background:#F6F3ED!important}
-.category-list a{border-color:#D9CFBE!important;color:#101B31!important}
+.category-list a{border-color:#D9CFBE!important;color:#F6F3ED!important}
 .category-list a:hover{background:#101B31!important;color:#F6F3ED!important}
 .final-cta{background:#101B31!important;color:#F6F3ED!important}
 .final-cta h2{color:#F6F3ED!important}
