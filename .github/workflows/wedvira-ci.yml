@@ -1,0 +1,501 @@
+name: WEDVIRA CI
+
+on:
+  push:
+    branches:
+      - build/wedvira-platform-foundation
+  pull_request:
+    branches:
+      - build/wedvira-platform-foundation
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wedvira-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    name: Isolated Supabase database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Start isolated PostgreSQL test database
+        run: |
+          docker run --detach --name wedvira-pgtap \
+            -e POSTGRES_PASSWORD=postgres \
+            -p 54322:5432 \
+            ghcr.io/supabase/postgres:17.12.0.009
+          # Supabase's image may briefly accept connections during its
+          # first-run initialization, then restart PostgreSQL. Require three
+          # consecutive successful SQL probes before using the test database.
+          stable=0
+          for attempt in $(seq 1 60); do
+            if docker exec wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c "select 1" >/dev/null 2>&1; then
+              stable=$((stable + 1))
+              if [ "$stable" -ge 3 ]; then
+                echo "PostgreSQL is accepting stable SQL connections."
+                exit 0
+              fi
+            else
+              stable=0
+            fi
+            sleep 2
+          done
+          docker logs wedvira-pgtap
+          exit 1
+
+      - name: Create clean isolated test database
+        run: docker exec wedvira-pgtap createdb -U postgres -T template0 wedvira_test
+
+      - name: Bootstrap isolated handoff test schema
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/fixtures/consent_aware_handoffs_bootstrap.sql
+
+      - name: Apply structured multi-event enquiry migration to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261223100000_add_structured_multi_event_enquiries.sql
+
+      - name: Run structured multi-event enquiry assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261223100000_structured_multi_event_enquiries_test.sql)
+          echo "$output"
+          echo "$output" | grep -q '1..5'
+          if echo "$output" | grep -Eiq 'not ok|Looks like you failed'; then
+            echo "Structured multi-event database assertions failed."
+            exit 1
+          fi
+
+      - name: Apply customer enquiry drafts RLS migration to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261223120000_customer_enquiry_drafts_rls.sql
+
+      - name: Run customer enquiry draft RLS assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261223120000_customer_enquiry_drafts_rls_test.sql)
+          echo "$output"
+          echo "$output" | grep -q '1..11'
+          if echo "$output" | grep -Eiq 'not ok|Looks like you failed'; then
+            echo "Customer enquiry draft RLS assertions failed."
+            exit 1
+          fi
+
+      - name: Apply consent-aware handoff migration to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261221103852_add_consent_aware_lead_vendor_handoffs.sql
+
+      - name: Apply assisted lead conversion migration to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261221182211_assisted_lead_conversion.sql
+
+      - name: Apply lead conversion audit indexes to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261221182237_index_lead_conversion_audit_fks.sql
+
+      - name: Apply quote write authorization migration to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261222194900_restrict_quote_inserts_to_edge_function.sql
+
+      - name: Apply customer workspace RLS repair to isolated database
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/migrations/20261222140000_customer_workspace_membership_rls.sql
+
+      - name: Run customer workspace RLS assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261222140500_customer_workspace_membership_rls_test.sql)
+          printf '%s\n' "$output"
+          if printf '%s\n' "$output" | grep -q '^not ok '; then
+            echo "One or more customer workspace RLS assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 6 ] || ! printf '%s\n' "$output" | grep -q "1..6"; then
+            echo "Expected 6 customer workspace RLS assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run quote write authorization database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261222120500_quote_write_authorization_test.sql)
+          printf '%s\n' "$output"
+          if printf '%s\n' "$output" | grep -q '^not ok '; then
+            echo "One or more quote authorization assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 5 ] || ! printf '%s\n' "$output" | grep -q "1..5"; then
+            echo "Expected 5 quote authorization assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 21 pgTAP database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
+          printf '%s\n' "$output"
+          if printf '%s\n' "$output" | grep -q '^not ok '; then
+            echo "One or more pgTAP assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 21 ] || ! printf '%s\n' "$output" | grep -q '^1..21$'; then
+            echo "Expected 21 pgTAP assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Run 46 assisted lead conversion database assertions
+        run: |
+          output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182000_assisted_lead_conversion_test.sql)
+          printf '%s\n' "$output"
+          if printf '%s\n' "$output" | grep -q '^not ok '; then
+            echo "One or more assisted lead conversion assertions failed."
+            exit 1
+          fi
+          passed=$(printf '%s\n' "$output" | grep -c '^ok ' || true)
+          if [ "$passed" -ne 46 ] || ! printf '%s\n' "$output" | grep -q '^1..46$'; then
+            echo "Expected 46 assisted lead conversion assertions; observed $passed."
+            exit 1
+          fi
+
+      - name: Prepare concurrent lead conversion fixture
+        run: |
+          docker exec -i wedvira-pgtap psql -X -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            < supabase/tests/20261221182001_assisted_lead_conversion_concurrency_setup.sql
+
+      - name: Verify concurrent idempotent lead conversion
+        run: |
+          set -euo pipefail
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-a.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_a=$!
+          docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
+            > "$RUNNER_TEMP/conversion-b.json" <<'SQL' &
+          SET ROLE service_role;
+          SET request.jwt.claims = '{"role":"service_role"}';
+          SELECT public.convert_consented_lead(
+            '41000000-0000-4000-8000-000000000001',
+            '11000000-0000-4000-8000-000000000002',
+            '11000000-0000-4000-8000-000000000001',
+            '41000000-0000-4000-8000-000000000001'
+          );
+          SQL
+          pid_b=$!
+          wait "$pid_a"
+          wait "$pid_b"
+          cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json"
+          false_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": false' | wc -l)
+          true_count=$(cat "$RUNNER_TEMP/conversion-a.json" "$RUNNER_TEMP/conversion-b.json" | grep -o '"already_converted": true' | wc -l)
+          if [ "$false_count" -ne 1 ] || [ "$true_count" -ne 1 ]; then
+            echo "Expected exactly one new conversion and one idempotent replay."
+            exit 1
+          fi
+          counts=$(docker exec wedvira-pgtap psql -X -qAt -F '|' -U postgres -d wedvira_test -c "
+            select
+              (select count(*) from public.lead_conversions where lead_id='41000000-0000-4000-8000-000000000001'),
+              (select count(*) from public.wedding_projects where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select count(*) from public.enquiries where customer_id='11000000-0000-4000-8000-000000000002'),
+              (select (converted_at is not null)::int from public.lead_inquiries where id='41000000-0000-4000-8000-000000000001');
+          ")
+          if [ "$counts" != "1|1|1|1" ]; then
+            echo "Concurrent conversion created unexpected records: $counts"
+            exit 1
+          fi
+
+      - name: Stop isolated PostgreSQL test database
+        if: always()
+        run: docker rm -f wedvira-pgtap >/dev/null 2>&1 || true
+
+
+  edge-functions:
+    name: Edge Function type and consent tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check critical Edge Functions
+        run: deno check supabase/functions/admin-leads/index.ts supabase/functions/admin-notifications/index.ts supabase/functions/customer-accept-quote/index.ts supabase/functions/customer-quotes/index.ts supabase/functions/vendor-submit-quote/index.ts supabase/functions/vendor-update-booking-status/index.ts supabase/functions/match-wedding-lead/index.ts supabase/functions/public-lead-intake/index.ts supabase/functions/admin-lead-handoff/index.ts supabase/functions/convert-consented-lead/index.ts supabase/functions/vendor-lead-inbox/index.ts supabase/functions/notification-worker/index.ts supabase/functions/razorpay-create-order/index.ts supabase/functions/razorpay-webhook/index.ts supabase/functions/vendor-respond-booking/index.ts supabase/functions/advance-booking-status/index.ts
+
+      - name: Edge Function consent tests
+        run: deno test supabase/functions/match-wedding-lead/consent_test.ts supabase/functions/public-lead-intake/consent_test.ts supabase/functions/convert-consented-lead/eligibility_test.ts supabase/functions/lead-source-webhook/contract_test.ts supabase/functions/_shared/lead-handoff_test.ts supabase/functions/_shared/booking-validation_test.ts supabase/functions/_shared/razorpay-security_test.ts supabase/functions/_shared/notification-idempotency_test.ts
+
+
+  frontend:
+    name: TypeScript, Next.js build, PWA and Auth browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Refresh lockfile for pinned security patch
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Production build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder-key
+        run: npm run build
+
+      - name: Build portable Docker image
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co \
+            --build-arg NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=ci-placeholder-key \
+            -t wedvira-portable:ci .
+
+      - name: Smoke test portable Docker runtime and critical routes
+        run: |
+          docker run --detach --name wedvira-portable-ci -p 3000:3000 wedvira-portable:ci
+          trap 'docker rm -f wedvira-portable-ci >/dev/null 2>&1 || true' EXIT
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "true" ]; then
+            docker logs wedvira-portable-ci
+            exit 1
+          fi
+          routes=(
+            /
+            /vendors
+            /enquire
+            /login
+            /signup
+            /reset-password
+            /admin/control
+            /pricing
+            /privacy
+            /terms
+            /vendor/join
+            /vendor/onboarding
+            /vendor/inbox
+            /vendor/portfolio
+            /admin/leads
+            /admin/notifications
+            /admin/vendor-applications
+            /ai-commander
+            /my-weddings
+            /my-weddings/shortlist
+            /my-weddings/budget
+            /my-weddings/quotes
+            /my-weddings/bookings
+          )
+          for route in "${routes[@]}"; do
+            status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" "http://127.0.0.1:3000$route")
+            expected="200"
+            # The AI Commander is intentionally protected by server-side owner
+            # authentication, so an anonymous request must redirect to login.
+            if [ "$route" = "/ai-commander" ]; then
+              expected="307"
+            fi
+            if [ "$status" != "$expected" ]; then
+              echo "Route $route returned HTTP $status (expected $expected)."
+              docker logs wedvira-portable-ci
+              exit 1
+            fi
+            echo "PASS $route -> HTTP $status (expected $expected)"
+          done
+          proxy_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" -X POST -H "Content-Type: text/plain" --data "invalid" http://127.0.0.1:3000/api/public-lead-intake)
+          if [ "$proxy_status" != "415" ]; then
+            echo "Enquiry proxy returned HTTP $proxy_status for an unsupported content type (expected 415)."
+            exit 1
+          fi
+          echo "PASS same-origin enquiry proxy rejects unsupported content types"
+
+          admin_body='{"slug":"admin-dashboard","method":"GET"}'
+          admin_no_origin_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" -X POST -H "Content-Type: application/json" --data "$admin_body" http://127.0.0.1:3000/api/admin/edge-function)
+          if [ "$admin_no_origin_status" != "403" ]; then
+            echo "Admin proxy without Origin returned HTTP $admin_no_origin_status (expected 403)."
+            exit 1
+          fi
+          echo "PASS admin proxy rejects requests without a same-origin browser Origin"
+
+          admin_cross_origin_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" -X POST -H "Origin: https://attacker.example" -H "Content-Type: application/json" --data "$admin_body" http://127.0.0.1:3000/api/admin/edge-function)
+          if [ "$admin_cross_origin_status" != "403" ]; then
+            echo "Admin proxy cross-origin request returned HTTP $admin_cross_origin_status (expected 403)."
+            exit 1
+          fi
+          echo "PASS admin proxy rejects cross-origin requests"
+
+          admin_response_file="$RUNNER_TEMP/wedvira-admin-response.txt"
+          admin_unauthenticated_status=$(curl --silent --show-error --output "$admin_response_file" --write-out "%{http_code}" -X POST -H "Host: localhost:3000" -H "Origin: http://localhost:3000" -H "Content-Type: application/json" --data "$admin_body" http://localhost:3000/api/admin/edge-function)
+          if [ "$admin_unauthenticated_status" != "401" ]; then
+            echo "Unauthenticated same-origin admin request returned HTTP $admin_unauthenticated_status (expected 401)."
+            echo "Admin proxy response body:"
+            cat "$admin_response_file"
+            echo
+            echo "Origin/Host diagnostic probes against the same localhost endpoint:"
+            for candidate_origin in "http://localhost:3000" "http://127.0.0.1:3000" "http://0.0.0.0:3000"; do
+              candidate_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" -X POST -H "Origin: $candidate_origin" -H "Content-Type: application/json" --data "$admin_body" http://localhost:3000/api/admin/edge-function)
+              echo "Origin=$candidate_origin -> HTTP $candidate_status"
+            done
+            exit 1
+          fi
+          echo "PASS admin proxy requires an authenticated Supabase session"
+
+          draft_get_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" http://127.0.0.1:3000/api/customer-enquiry-draft)
+          if [ "$draft_get_status" != "401" ]; then
+            echo "Unauthenticated draft GET returned HTTP $draft_get_status (expected 401)."
+            exit 1
+          fi
+          echo "PASS unauthenticated customer draft GET returns 401"
+
+          draft_post_status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" -X POST -H "Content-Type: application/json" --data '{"draft":{"event_types":["Wedding"]}}' http://127.0.0.1:3000/api/customer-enquiry-draft)
+          if [ "$draft_post_status" != "401" ]; then
+            echo "Unauthenticated draft POST returned HTTP $draft_post_status (expected 401)."
+            exit 1
+          fi
+          echo "PASS unauthenticated customer draft POST returns 401"
+
+          curl --fail --silent http://127.0.0.1:3000/manifest.webmanifest | node -e '
+            let body = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", chunk => body += chunk);
+            process.stdin.on("end", () => {
+              const manifest = JSON.parse(body);
+              if (!manifest.name || !manifest.start_url || manifest.display !== "standalone" || !Array.isArray(manifest.icons) || manifest.icons.length < 1) {
+                console.error("PWA manifest is missing required install metadata.");
+                process.exit(1);
+              }
+              console.log("PASS PWA manifest JSON and install metadata");
+            });
+          '
+          curl --fail --silent http://127.0.0.1:3000/sw.js >/dev/null
+          echo "PASS service worker asset"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-192.png >/dev/null
+          echo "PASS 192px install icon"
+          curl --fail --silent http://127.0.0.1:3000/icons/wedvira-512.png >/dev/null
+          echo "PASS 512px install icon"
+          echo "Validating WEDVIRA install icon assets"
+          python scripts/test-pwa-assets.py
+
+      - name: Setup Supabase CLI for isolated Auth tests
+        uses: supabase/setup-cli@v1
+        with:
+          version: 2.108.0
+
+      - name: Install pinned Playwright browser runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Start disposable local Supabase Auth and Mailpit stack
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/wedvira-auth-e2e/supabase/migrations
+          cp supabase/auth-e2e/config.toml /tmp/wedvira-auth-e2e/supabase/config.toml
+          cp supabase/auth-e2e/seed.sql /tmp/wedvira-auth-e2e/supabase/seed.sql
+          cd /tmp/wedvira-auth-e2e
+          supabase start -x realtime,storage-api,imgproxy,studio,postgres-meta,edge-runtime,logflare,vector,supavisor
+          status="$(supabase status -o env)"
+          api_url="$(printf '%s\n' "$status" | awk -F= '/^API_URL=/{gsub(/"/,"",$2); print $2}')"
+          anon_key="$(printf '%s\n' "$status" | awk -F= '/^(PUBLISHABLE_KEY|ANON_KEY)=/{gsub(/"/,"",$2); print $2; exit}')"
+          test -n "$api_url"
+          test -n "$anon_key"
+          {
+            echo "WEDVIRA_E2E_SUPABASE_URL=$api_url"
+            echo "WEDVIRA_E2E_SUPABASE_ANON_KEY=$anon_key"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$anon_key"
+          } >> "$GITHUB_ENV"
+
+      - name: Build WEDVIRA against disposable local Auth
+        run: npm run build
+
+      - name: Run browser Auth, confirmation, session and customer isolation tests
+        env:
+          WEDVIRA_E2E_BASE_URL: http://localhost:3001
+          WEDVIRA_E2E_MAILPIT_URL: http://127.0.0.1:54324
+        run: |
+          set -euo pipefail
+          npm run start -- --port 3001 > /tmp/wedvira-auth-e2e-next.log 2>&1 &
+          echo $! > /tmp/wedvira-auth-e2e-next.pid
+          ready=false
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent http://localhost:3001/login >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ready" != "true" ]; then
+            cat /tmp/wedvira-auth-e2e-next.log
+            exit 1
+          fi
+          node tests/auth-browser.e2e.mjs
+
+      - name: Stop disposable Supabase and Next.js test services
+        if: always()
+        run: |
+          if [ -f /tmp/wedvira-auth-e2e-next.pid ]; then
+            kill "$(cat /tmp/wedvira-auth-e2e-next.pid)" >/dev/null 2>&1 || true
+          fi
+          if [ -d /tmp/wedvira-auth-e2e ]; then
+            cd /tmp/wedvira-auth-e2e
+            supabase stop || true
+          fi
+
+  dependency-security:
+    name: Dependency vulnerability audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Refresh lockfile for patched dependency overrides
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Audit locked dependencies
+        run: npm audit --audit-level=high
+

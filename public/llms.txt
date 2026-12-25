@@ -1,0 +1,17 @@
+# WEDVIRA
+
+> WEDVIRA is a wedding discovery and planning platform that helps couples explore wedding professionals, organise enquiries and plan their celebrations. The platform is expanding its planning tools for budgets, destinations and wedding logistics.
+
+WEDVIRA is designed for couples planning weddings in India and internationally. Public pages are for discovery and information. Private account and wedding workspace pages are not public documentation.
+
+## Start here
+
+- [WEDVIRA Home](https://www.wedvira.com/)
+- [Explore Wedding Vendors](https://www.wedvira.com/vendors): Browse public vendor discovery.
+- [Get Vendor Matches](https://www.wedvira.com/enquire): Submit a wedding service enquiry.
+- [List Your Wedding Business](https://www.wedvira.com/vendor/join): Vendor self-registration.
+
+## Policies
+
+- [Privacy Policy](https://www.wedvira.com/privacy)
+- [Terms of Use](https://www.wedvira.com/terms)

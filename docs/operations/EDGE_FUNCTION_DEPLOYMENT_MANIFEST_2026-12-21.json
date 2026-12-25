@@ -1,0 +1,186 @@
+{
+  "project_id": "jijqvteqnjozjdfrzynr",
+  "captured_at": "2026-12-21",
+  "source_branch": "build/wedvira-platform-foundation",
+  "note": "Live deployment metadata. Source parity was checked by comparing each live index.ts with the GitHub backup; notification-worker was restored to exact live source before this manifest was written. A proposed LeadSetu field-mapping fix is now staged on the development branch and is not deployed; live parity for lead-source-webhook is intentionally false until owner-approved deployment and post-deploy verification.",
+  "functions": [
+    {
+      "slug": "notification-worker",
+      "version": 8,
+      "verify_jwt": true,
+      "sha256": "edff8482ae25e581e0f0e8ba6a8bc63b8f457fabe00f2777cb4b91df9ed590bd",
+      "source_path": "supabase/functions/notification-worker/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "admin-leads",
+      "version": 11,
+      "verify_jwt": true,
+      "sha256": "ad5d75054640898e4e8b0829e8c28796c8a48b811ac533fe153d3131855683d0",
+      "source_path": "supabase/functions/admin-leads/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "advance-booking-status",
+      "version": 4,
+      "verify_jwt": true,
+      "sha256": "edb8fe1410162333d2261ace2dfb5fa377cc97111e4b3865ea4e1330b434fa68",
+      "source_path": "supabase/functions/advance-booking-status/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "admin-dashboard",
+      "version": 5,
+      "verify_jwt": true,
+      "sha256": "a9e69a934a38760165cfa724aea596724f321a4c4732866a53c03c617a0cfa50",
+      "source_path": "supabase/functions/admin-dashboard/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "vendor-submit-quote",
+      "version": 3,
+      "verify_jwt": true,
+      "sha256": "1da3de5e16b7c672628780e6bcf06c6ca37c41332b075c2f135b89da7ae5a9ac",
+      "source_path": "supabase/functions/vendor-submit-quote/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "customer-accept-quote",
+      "version": 5,
+      "verify_jwt": true,
+      "sha256": "532fe1668014152ec0ba060febadd90b8a487d541c90e54d670abfa848d2754e",
+      "source_path": "supabase/functions/customer-accept-quote/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "admin-vendor-applications",
+      "version": 9,
+      "verify_jwt": true,
+      "sha256": "5047743c76e1ee789cfcdf26e7722655c13f78ee3054cf267e6f3d1925a45aec",
+      "source_path": "supabase/functions/admin-vendor-applications/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "customer-quotes",
+      "version": 3,
+      "verify_jwt": true,
+      "sha256": "7ecbc9c6a06cc2d07d699d3b0a743ef98e9205047368718776bb26a11170369f",
+      "source_path": "supabase/functions/customer-quotes/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "public-lead-intake",
+      "version": 25,
+      "verify_jwt": false,
+      "sha256": "c06cd3abec6c35aa13d8988659500042211e73861470222936c8b4bbdd35d5a7",
+      "source_path": "supabase/functions/public-lead-intake/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "vendor-apply",
+      "version": 15,
+      "verify_jwt": true,
+      "sha256": "bbe4cf62225e04ed32324c940cfd408b37aa9b7b3fcb5bfca58268662241cb2a",
+      "source_path": "supabase/functions/vendor-apply/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "wedvira-ai-chat",
+      "version": 3,
+      "verify_jwt": true,
+      "sha256": "32a9948ec958357f6d0172a74d6baa69fc52bd7d6ef7d71058d9da7394d872fb",
+      "source_path": "supabase/functions/wedvira-ai-chat/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "notification-inbox",
+      "version": 5,
+      "verify_jwt": true,
+      "sha256": "7c729a0b533b67bd83bd1cd836c8956539798fc737ae13050db9eea976db0700",
+      "source_path": "supabase/functions/notification-inbox/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "vendor-portal",
+      "version": 14,
+      "verify_jwt": true,
+      "sha256": "895f5c0d1047d36a62d2a85caad5c12add3c315e0481bd729f499a9e6215bc4c",
+      "source_path": "supabase/functions/vendor-portal/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "lead-source-webhook",
+      "version": 4,
+      "verify_jwt": false,
+      "sha256": "3160bba083d1fa515bea0cfd4b2c97bb8af376211462b5a6bd19135bfafa1c15",
+      "source_path": "supabase/functions/lead-source-webhook/index.ts",
+      "source_backup_exact": false,
+      "branch_source_status": "proposed_not_deployed",
+      "note": "Development branch adds contract.ts to accept documented data.lead.title fallback and preserves explicit consent. Live deployment remains version 4 until separately approved."
+    },
+    {
+      "slug": "admin-notifications",
+      "version": 2,
+      "verify_jwt": true,
+      "sha256": "ac83f88fad6bb83a5762f2bb17e4442c66577c56ef09957cb2198a45cffd1059",
+      "source_path": "supabase/functions/admin-notifications/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "admin-vendor-publish",
+      "version": 7,
+      "verify_jwt": true,
+      "sha256": "70040a29f1c8dd2f1a1e80cd5ee66652b531ac5f66388064e53ee1f79a33bd18",
+      "source_path": "supabase/functions/admin-vendor-publish/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "razorpay-webhook",
+      "version": 5,
+      "verify_jwt": false,
+      "sha256": "2b49e7c6e71ba5ee6995a5dda9f9e62dff93855fce8d444e87b469c50f8d8fd0",
+      "source_path": "supabase/functions/razorpay-webhook/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "match-wedding-lead",
+      "version": 3,
+      "verify_jwt": true,
+      "sha256": "c227d1a54ebb5f8a8959a29d702e6f7d9beffb3166e0dd9ae76bcb74f22c7470",
+      "source_path": "supabase/functions/match-wedding-lead/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "customer-wedding",
+      "version": 12,
+      "verify_jwt": true,
+      "sha256": "8853fa63f2ebbfbb383cd917ba4c2af17e0a4f3f51be0eed631cc844ecba6387",
+      "source_path": "supabase/functions/customer-wedding/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "public-growth-event",
+      "version": 3,
+      "verify_jwt": false,
+      "sha256": "f924df826fbd9888de46d506c227e5d157610852f26e6f6521e5b6e4478abbea",
+      "source_path": "supabase/functions/public-growth-event/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "razorpay-create-order",
+      "version": 4,
+      "verify_jwt": true,
+      "sha256": "2d14db14b37b97f371151848070b095c998a44fd185015adee4c778cd400aee9",
+      "source_path": "supabase/functions/razorpay-create-order/index.ts",
+      "source_backup_exact": true
+    },
+    {
+      "slug": "vendor-respond-booking",
+      "version": 9,
+      "verify_jwt": true,
+      "sha256": "32aa55024c39334c3d591db3dd50fcbafef1272e12d237f6d3b95f52f3a875f7",
+      "source_path": "supabase/functions/vendor-respond-booking/index.ts",
+      "source_backup_exact": true
+    }
+  ]
+}
