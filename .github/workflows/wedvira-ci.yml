@@ -145,7 +145,7 @@ jobs:
             exit 1
           fi
 
-      - name: Run 15 pgTAP database assertions
+      - name: Run 21 pgTAP database assertions
         run: |
           output=$(docker exec -i wedvira-pgtap psql -X -qAt -v ON_ERROR_STOP=1 -U postgres -d wedvira_test \
             < supabase/tests/20261221120000_consent_aware_handoffs_test.sql)
@@ -155,8 +155,8 @@ jobs:
             exit 1
           fi
           passed=$(printf '%s\n' "$output" | grep -c '^ok ' || true)
-          if [ "$passed" -ne 15 ] || ! printf '%s\n' "$output" | grep -q '^1..15$'; then
-            echo "Expected 15 pgTAP assertions; observed $passed."
+          if [ "$passed" -ne 21 ] || ! printf '%s\n' "$output" | grep -q '^1..21$'; then
+            echo "Expected 21 pgTAP assertions; observed $passed."
             exit 1
           fi
 

@@ -4,7 +4,7 @@
 
 begin;
 
-select plan(15);
+select plan(21);
 
 select has_table(
   'public',
@@ -95,6 +95,55 @@ select ok(
   'consent withdrawal revocation trigger is installed'
 );
 
+-- Behavioural regression coverage: consent withdrawal revokes existing handoffs
+-- and later consent restoration never silently reactivates them.
+insert into auth.users (id) values
+  ('10000000-0000-4000-8000-000000000001');
+insert into public.organizations (id, slug, organization_type) values
+  ('20000000-0000-4000-8000-000000000001', 'handoff-test-platform', 'platform'),
+  ('20000000-0000-4000-8000-000000000002', 'handoff-test-vendor', 'vendor');
+insert into public.lead_inquiries (id, organization_id, consent_to_share)
+values ('30000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', true);
+insert into public.vendor_profiles (id, organization_id, verification_status, is_published)
+values ('40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000002', 'verified', true);
+insert into public.lead_vendor_handoffs (id, lead_id, vendor_id, created_by)
+values ('50000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001');
+
+select is(
+  (select status from public.lead_vendor_handoffs where id = '50000000-0000-4000-8000-000000000001'),
+  'active',
+  'fixture starts with an active consented handoff'
+);
+
+update public.lead_inquiries set consent_to_share = false
+where id = '30000000-0000-4000-8000-000000000001';
+
+select is(
+  (select status from public.lead_vendor_handoffs where id = '50000000-0000-4000-8000-000000000001'),
+  'revoked',
+  'withdrawing vendor-sharing consent revokes the active handoff'
+);
+select ok(
+  (select revoked_at is not null from public.lead_vendor_handoffs where id = '50000000-0000-4000-8000-000000000001'),
+  'consent withdrawal records the revocation timestamp'
+);
+
+update public.lead_inquiries set consent_to_share = true
+where id = '30000000-0000-4000-8000-000000000001';
+
+select ok(
+  (select consent_to_share from public.lead_inquiries where id = '30000000-0000-4000-8000-000000000001'),
+  'fixture confirms consent can be granted again'
+);
+select is(
+  (select status from public.lead_vendor_handoffs where id = '50000000-0000-4000-8000-000000000001'),
+  'revoked',
+  'restoring consent does not automatically reactivate a revoked handoff'
+);
+select ok(
+  (select revoked_at is not null from public.lead_vendor_handoffs where id = '50000000-0000-4000-8000-000000000001'),
+  'revocation timestamp remains present after consent is restored'
+);
 select * from finish();
 
 rollback;
